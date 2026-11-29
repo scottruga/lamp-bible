@@ -24,7 +24,9 @@
 
 
 --fs:20px}
-@media(prefers-color-scheme:dark){:root{--bg:#121114;--ink:#e9e6e1;--soft:#a39ea6;--line:#2b282e;--band:#0b0a0c;--red:#ff6b7d;--card:#1b191d;--h1:#5b4f12;--h2:#1f4a28;--h3:#1d3a63;--h4:#5e1f30}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121114;--ink:#e9e6e1;--soft:#a39ea6;--line:#2b282e;--band:#0b0a0c;--red:#ff6b7d;--card:#1b191d;--h1:#5b4f12;--h2:#1f4a28;--h3:#1d3a63;--h4:#5e1f30}
+:root[data-theme=light]{color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121114;--ink:#e9e6e1;--soft:#a39ea6;--line:#2b282e;--band:#0b0a0c;--red:#ff6b7d;--card:#1b191d;--h1:#5b4f12;--h2:#1f4a28;--h3:#1d3a63;--h4:#5e1f30}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -98,6 +100,7 @@ textarea.field{min-height:160px;resize:vertical;font:18px/1.5 "EB Garamond",seri
 @media(max-width:600px){.brand span{display:none}.hb .t{display:none}.text{text-align:left}.ribbon{height:70px;width:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<script>try{var t=(JSON.parse(localStorage.getItem("lamp.prefs"))||{}).theme;if(t&&t!=="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header><div class="bar">
@@ -106,7 +109,7 @@ textarea.field{min-height:160px;resize:vertical;font:18px/1.5 "EB Garamond",seri
   <button class="hb" id="trBtn" aria-label="Translation"><span id="trName">KJV</span></button>
   <button class="hb" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="t">Search</span></button>
   <button class="hb" id="savedBtn" aria-label="Saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="t">Saved</span></button>
-  <button class="hb" id="setBtn" aria-label="Text settings">Aa</button>
+  <button class="hb" id="setBtn" aria-label="Settings">Aa</button>
 </div></header>
 
 <main>
@@ -170,7 +173,7 @@ const key=(b,c,v)=>b+"."+c+"."+v;
 const saveMarks=()=>store.set("marks",marks);
 
 /* ---------- reading ---------- */
-function applyPrefs(){document.documentElement.style.setProperty("--fs",prefs.fs+"px");$("text").classList.toggle("lines",prefs.lines)}
+function applyPrefs(){const th=prefs.theme||"auto";if(th==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=th;document.documentElement.style.setProperty("--fs",prefs.fs+"px");$("text").classList.toggle("lines",prefs.lines)}
 function render(flashV){
   const B=bible();if(!B)return;
   const {b,c}=cur,ch=B[b]?.[c-1];
@@ -275,8 +278,9 @@ function savedSheet(){const ks=Object.keys(marks).filter(k=>savedTab==="bm"?mark
 $("savedBtn").onclick=savedSheet;
 
 /* settings */
-function setSheet(){openSheet("Text settings",'<div class="sect">Text size</div><div class="row"><button class="pill" id="fsD" aria-label="Smaller">A−</button><span id="fsV" style="min-width:56px;text-align:center">'+prefs.fs+'px</span><button class="pill" id="fsU" aria-label="Larger">A+</button></div><div class="sect">Layout</div><div class="row"><button class="pill'+(prefs.lines?"":" on")+'" data-l="0">Paragraph</button><button class="pill'+(prefs.lines?" on":"")+'" data-l="1">Verse per line</button></div><p style="font:var(--fs)/1.6 EB Garamond,serif;margin-top:20px">'+esc(verse(18,119,105)||"")+'</p>');
+function setSheet(){openSheet("Settings",'<div class="sect">Appearance</div><div class="row">'+[["auto","Automatic"],["light","Light"],["dark","Dark"]].map(([k,l])=>'<button class="pill'+((prefs.theme||"auto")===k?" on":"")+'" data-th="'+k+'">'+l+'</button>').join("")+'</div><p class="muted" style="margin:6px 0 0">Automatic follows your iPhone’s light or dark setting.</p><div class="sect">Text size</div><div class="row"><button class="pill" id="fsD" aria-label="Smaller">A−</button><span id="fsV" style="min-width:56px;text-align:center">'+prefs.fs+'px</span><button class="pill" id="fsU" aria-label="Larger">A+</button></div><div class="sect">Layout</div><div class="row"><button class="pill'+(prefs.lines?"":" on")+'" data-l="0">Paragraph</button><button class="pill'+(prefs.lines?" on":"")+'" data-l="1">Verse per line</button></div><p style="font:var(--fs)/1.6 EB Garamond,serif;margin-top:20px">'+esc(verse(18,119,105)||"")+'</p>');
   const upd=d=>{prefs.fs=Math.min(30,Math.max(15,prefs.fs+d));store.set("prefs",prefs);applyPrefs();$("fsV").textContent=prefs.fs+"px"};
+  $("shB").querySelectorAll("[data-th]").forEach(x=>x.onclick=()=>{prefs.theme=x.dataset.th;store.set("prefs",prefs);applyPrefs();setSheet()});
   $("fsD").onclick=()=>upd(-1);$("fsU").onclick=()=>upd(1);
   $("shB").querySelectorAll("[data-l]").forEach(x=>x.onclick=()=>{prefs.lines=x.dataset.l==="1";store.set("prefs",prefs);applyPrefs();setSheet()})}
 $("setBtn").onclick=setSheet;
