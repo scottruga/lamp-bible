@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crew Day Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: foreman's clipboard — plain, quick, readable in sun with gloves on.
+   IDEA: the site sign-in board and the daily job report it turns into.
+   PICTURE: the crew board itself up top; below, a live day timeline lane per man.
+   COLOUR and TYPE: white/charcoal, concrete planes, hi-vis orange accent; Barlow Condensed for figures, Barlow for text.
+   LAYOUT: board cards → live report (figures, timeline, by job, by man, log) → entries → crew & jobs. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#151515,#f1f1ee);--mute:light-dark(#5e5e5a,#a3a39d);--plane:light-dark(#ecebe7,#202020);--line:light-dark(#d6d5d0,#333331);--card:light-dark(#fff,#1b1b1b);--acc:#ff6a13;--accInk:#1a0d00;--brk:light-dark(#b9b8b2,#55554f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.fig-n{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,46px);text-wrap:balance}
+h2{font-size:28px;margin-bottom:14px}
+.mute{color:var(--mute)}.small{font-size:14px}
+header.band{background:var(--plane);border-bottom:4px solid var(--acc);padding-bottom:18px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.clock{font:700 clamp(30px,4vw,40px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.ghost{background:transparent;border-color:transparent;color:var(--mute);padding:0 8px}
+.banner{margin-top:12px;padding:10px 14px;border-radius:8px;background:light-dark(#fff3e8,#2b1c10);font-size:15px}
+.banner:empty{display:none}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.man{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;border-left:8px solid var(--brk)}
+.man.work{border-left-color:var(--jc,var(--acc))}.man.brk{border-left-style:dashed}
+.man-h{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.nm{font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.hrs{font:700 22px/1 "Barlow Condensed",sans-serif;white-space:nowrap;text-align:right}
+.st{font-size:14px;font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.man .row>*{flex:1 1 120px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.empty{padding:28px;border:2px dashed var(--line);border-radius:12px;text-align:center}
+.report{background:var(--plane)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.fig-b{background:var(--card);border-radius:10px;padding:14px 16px}
+.fig-n{font-size:clamp(34px,4vw,44px);white-space:nowrap}
+.headline{font-size:20px;font-weight:500;margin:0 0 16px;max-width:70ch}
+.panel{background:var(--card);border-radius:10px;padding:16px;margin-bottom:14px}
+.tl{position:relative}
+.lane{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px;min-height:34px}
+.lane .ln{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;height:24px;background:var(--plane);border-radius:4px}
+.blk{position:absolute;top:0;bottom:0;border-radius:3px;min-width:2px}
+.blk.b{background:repeating-linear-gradient(45deg,var(--brk) 0 4px,transparent 4px 8px)}
+.axis{position:relative;height:20px;font-size:13px;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.now{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:10px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;margin:6px 0}
+.bar i{display:block;height:16px;border-radius:3px}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td input,td select{min-height:40px;padding:0 6px}
+.log li{margin:4px 0}.log{padding-left:0;list-style:none;margin:0 0 10px}
+.log b{font-variant-numeric:tabular-nums;margin-right:8px;white-space:nowrap}
+form{margin:0}
+.scroll{overflow-x:auto}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;min-height:200px;font:14px/1.4 ui-monospace,monospace;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+.hide{display:none}
+@media(max-width:520px){.axis span.odd{display:none}.lane{grid-template-columns:5em minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Crew day tracker</h1><div class="mute" id="dateLabel"></div></div>
+    <div class="row">
+      <div class="clock" id="clock"></div>
+      <input type="date" id="datePick" aria-label="Day to view">
+      <button id="todayBtn">Today</button>
+    </div>
+  </div>
+  <div class="banner" id="banner">Connecting…</div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <div class="row" style="justify-content:space-between;margin-bottom:12px">
+    <h2 style="margin:0">On the board</h2>
+    <div class="row">
+      <select id="allJob" aria-label="Job for everyone"></select>
+      <button id="allIn" class="pri">Everyone in</button>
+      <button id="allOut">Everyone out</button>
+    </div>
+  </div>
+  <div class="board" id="board"></div>
+</div></section>
+
+<section class="band report"><div class="wrap">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <h2 style="margin:0">Live day report</h2>
+    <button id="copyBtn" class="pri">Copy report</button>
+  </div>
+  <p class="headline" id="headline"></p>
+  <div class="figs" id="figs"></div>
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><strong>Timeline</strong><span class="mute small">Striped = break · orange line = now</span></div>
+    <div class="tl" id="tl" style="margin-top:10px"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="cols">
+    <div class="panel"><strong>Hours by job</strong><div id="byJob" style="margin-top:8px"></div></div>
+    <div class="panel"><strong>Site log</strong>
+      <ul class="log" id="log" style="margin-top:8px"></ul>
+      <form id="noteForm" class="row"><input id="noteIn" placeholder="Add a note — delivery, weather, issue…" style="flex:1 1 200px" maxlength="300"><button class="pri">Add</button></form>
+    </div>
+  </div>
+  <div class="panel"><strong>By man</strong>
+    <table class="stack" style="margin-top:6px"><thead><tr><th>Name</th><th>In</th><th>Out</th><th class="num">Worked</th><th class="num">Break</th><th>Jobs</th></tr></thead><tbody id="byMan"></tbody></table>
+  </div>
+  <textarea id="copyBox" class="hide" readonly aria-label="Report text"></textarea>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Time entries</h2>
+  <p class="mute small" style="margin-top:-6px">Fix a missed clock-in or wrong time here. Changes update the report straight away.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Man</th><th>Job / break</th><th>Task</th><th>Start</th><th>End</th><th></th></tr></thead><tbody id="entries"></tbody></table></div>
+  <form id="addEntry" class="row" style="margin-top:12px">
+    <select id="aeMan" aria-label="Man"></select><select id="aeJob" aria-label="Job"></select>
+    <input type="time" id="aeStart" aria-label="Start" required><input type="time" id="aeEnd" aria-label="End">
+    <button class="pri">Add entry</button>
+  </form>
+</div></section>
+
+<section class="band" style="background:var(--plane)"><div class="wrap cols">
+  <div><h2>Crew</h2>
+    <form id="crewForm" class="row"><input id="crewName" placeholder="Name" required maxlength="40" style="flex:2 1 140px"><input id="crewRole" placeholder="Role (e.g. Carpenter)" maxlength="40" style="flex:2 1 140px"><button class="pri">Add man</button></form>
+    <ul class="log" id="crewList" style="margin-top:12px"></ul></div>
+  <div><h2>Jobs</h2>
+    <form id="jobForm" class="row"><input id="jobName" placeholder="Job or site (e.g. 14 Oak St — framing)" required maxlength="60" style="flex:3 1 200px"><button class="pri">Add job</button></form>
+    <ul class="log" id="jobList" style="margin-top:12px"></ul></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PAL=['#ff6a13','#2f6fd6','#13a3a3','#8a5cd1','#d9a400','#d63b3b','#5b6b7a','#d4559b'];
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dstart=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const fT=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const hm=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fromHm=(k,v)=>{const[h,m]=v.split(':').map(Number);const d=dstart(k);d.setHours(h,m,0,0);return d.getTime()};
+const h1=ms=>(ms/36e5).toFixed(1);
+
+let S=null,mode='',readOnly=false;
+let crew=[],jobs=[],segs=[],logs=[];
+let view=dkey(new Date()),unsubDay=[];
+const sel={};
+
+/* ---- storage: shared db when available, this device otherwise ---- */
+function localStore(){
+  let mem={};try{mem=JSON.parse(localStorage.getItem('crewtrack')||'{}')}catch(e){}
+  const subs=[];
+  const save=()=>{try{localStorage.setItem('crewtrack',JSON.stringify(mem))}catch(e){}};
+  const list=c=>Object.entries(mem).filter(([p])=>p.slice(0,p.lastIndexOf('/'))===c).map(([p,v])=>({id:p.slice(p.lastIndexOf('/')+1),...v}));
+  const fire=()=>subs.forEach(s=>s.cb(list(s.c)));
+  return{sub(c,cb){const s={c,cb};subs.push(s);setTimeout(()=>cb(list(c)));return()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}},
+    async set(p,d){mem[p]=d;save();fire()},async del(p){delete mem[p];save();fire()}};
+}
+function dbStore(db){
+  return{sub(c,cb){let t=setTimeout(()=>note('Can’t reach the shared board yet — showing what’s loaded.'),10000);
+      return db.collection(c).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(t);note('')}cb(s.docs.map(d=>({id:d.id,...d.data()})))},e=>{clearTimeout(t);note('Live updates stopped ('+e.code+'). Reload the page to reconnect.')})},
+    set:(p,d)=>db.doc(p).set(d),del:p=>db.doc(p).delete()};
+}
+function note(t){$('banner').textContent=t}
+async function w(fn){
+  if(readOnly){note('You can view this board but not change it.');return}
+  try{await fn()}catch(e){
+    if(e&&e.code==='invalid_argument'){readOnly=true;note('You can view this board but not change it.');renderAll()}
+    else if(e&&e.code==='quota_exceeded')note('Storage is full — delete old entries to keep logging.');
+    else note('Couldn’t save that change ('+(e&&e.code||'error')+'). Try again.');
+  }
+}
+
+function subDay(){
+  unsubDay.forEach(u=>u());segs=[];logs=[];
+  unsubDay=[S.sub('days/'+view+'/segs',l=>{segs=l;renderAll()}),S.sub('days/'+view+'/log',l=>{logs=l;renderReport()})];
+}
+
+/* ---- derived ---- */
+const jobById=id=>jobs.find(j=>j.id===id);
+const jColor=id=>{const j=jobById(id);return j?PAL[(j.c||0)%PAL.length]:'#888'};
+const jName=id=>jobById(id)?.name||'Removed job';
+const end=s=>s.end??Math.max(s.start,Date.now());
+const isToday=()=>view===dkey(new Date());
+const mySegs=id=>segs.filter(s=>s.crew===id).sort((a,b)=>a.start-b.start);
+const openSeg=id=>segs.find(s=>s.crew===id&&s.end==null);
+function tot(id){let wk=0,bk=0;for(const s of mySegs(id)){const d=end(s)-s.start;s.kind==='break'?bk+=d:wk+=d}return{wk,bk}}
+const crewName=id=>crew.find(c=>c.id===id)?.name||'Removed';
+
+/* ---- actions ---- */
+async function logEv(text){await S.set('days/'+view+'/log/'+nid(),{t:Date.now(),text,auto:true})}
+async function closeOpen(id){const o=openSeg(id);if(o){const{id:sid,...d}=o;await S.set('days/'+view+'/segs/'+sid,{...d,end:Date.now()})}return o}
+async function setStatus(id,kind){
+  const o=openSeg(id),m=crewName(id),pick=sel[id]||{};
+  if(kind==='work'){
+    const job=pick.job||jobs[0]?.id;if(!job){note('Add a job first (bottom of the page).');return}
+    if(o&&o.kind==='work'&&o.job===job)return;
+    await closeOpen(id);
+    await S.set('days/'+view+'/segs/'+nid(),{crew:id,kind:'work',job,task:pick.task||'',start:Date.now(),end:null});
+    await logEv(o?(o.kind==='break'?m+' back from break — '+jName(job):m+' moved to '+jName(job)):m+' clocked in — '+jName(job));
+  }else if(kind==='break'){
+    if(o&&o.kind==='break')return;
+    await closeOpen(id);
+    await S.set('days/'+view+'/segs/'+nid(),{crew:id,kind:'break',job:'',task:'',start:Date.now(),end:null});
+    await logEv(m+' on break');
+  }else{if(!o)return;await closeOpen(id);await logEv(m+' clocked out')}
+}
+
+/* ---- render: board ---- */
+function renderBoard(){
+  const live=isToday()&&!readOnly,a=document.activeElement,aid=a&&a.id,pos=a&&a.selectionStart;
+  if(!crew.length){$('board').innerHTML='<div class="empty"><strong>No crew yet.</strong><div class="mute">Add your men and jobs at the bottom of the page, then clock them in here.</div></div>';return}
+  const jobOpts=v=>jobs.map(j=>'<option value="'+esc(j.id)+'"'+(j.id===v?' selected':'')+'>'+esc(j.name)+'</option>').join('')||'<option value="">No jobs yet</option>';
+  $('board').innerHTML=crew.map(c=>{
+    const o=openSeg(c.id),last=mySegs(c.id).filter(s=>s.kind==='work').pop();
+    const p=sel[c.id]=sel[c.id]||{job:(o&&o.job)||(last&&last.job)||jobs[0]?.id||'',task:(o&&o.task)||(last&&last.task)||''};
+    const k=o?o.kind:'off',cls=k==='work'?'work':k==='break'?'brk':'';
+    const st=k==='work'?'<span class="dot" style="background:'+jColor(o.job)+'"></span>Working since '+fT(o.start)+' · '+esc(jName(o.job)):k==='break'?'On break since '+fT(o.start):(mySegs(c.id).length?'Clocked out':'Not in yet');
+    return '<div class="man '+cls+'" style="--jc:'+jColor(o?.job||p.job)+'"><div class="man-h"><div><div class="nm">'+esc(c.name)+'</div><div class="mute small">'+esc(c.role||'')+'</div></div><div class="hrs" id="h-'+esc(c.id)+'">'+h1(tot(c.id).wk)+' h</div></div>'
+    +'<div class="st">'+st+'</div>'
+    +'<div class="row"><select id="j-'+esc(c.id)+'" data-c="'+esc(c.id)+'" class="jsel" aria-label="Job for '+esc(c.name)+'"'+(live?'':' disabled')+'>'+jobOpts(p.job)+'</select><input id="t-'+esc(c.id)+'" data-c="'+esc(c.id)+'" class="tin" placeholder="Task" maxlength="60" value="'+esc(p.task)+'" aria-label="Task for '+esc(c.name)+'"'+(live?'':' disabled')+'></div>'
+    +'<div class="acts"><button data-a="work" data-c="'+esc(c.id)+'" class="'+(k==='work'?'on':'pri')+'"'+(live?'':' disabled')+'>'+(k==='work'?'Working':o?'Back to work':'Clock in')+'</button><button data-a="break" data-c="'+esc(c.id)+'" class="'+(k==='break'?'on':'')+'"'+(live&&o?'':' disabled')+'>Break</button><button data-a="off" data-c="'+esc(c.id)+'"'+(live&&o?'':' disabled')+'>Clock out</button></div></div>';
+  }).join('');
+  if(aid&&$(aid)){$(aid).focus();try{if(pos!=null)$(aid).setSelectionRange(pos,pos)}catch(e){}}
+}
+
+/* ---- render: report ---- */
+function report(){
+  const now=Date.now(),rows=crew.map(c=>{const s=mySegs(c.id),t=tot(c.id),o=openSeg(c.id);
+    const js=[...new Set(s.filter(x=>x.kind==='work').map(x=>x.job))];
+    const tasks=[...new Set(s.filter(x=>x.kind==='work'&&x.task).map(x=>x.task))];
+    return{c,s,t,o,js,tasks,first:s[0]?.start,last:o?null:(s.length?Math.max(...s.map(end)):null)}}).filter(r=>r.s.length);
+  const byJob={};for(const s of segs)if(s.kind==='work'){const b=byJob[s.job]=byJob[s.job]||{ms:0,men:new Set()};b.ms+=end(s)-s.start;b.men.add(s.crew)}
+  const onNow=rows.filter(r=>r.o&&r.o.kind==='work').length,onBrk=rows.filter(r=>r.o&&r.o.kind==='break').length;
+  const mh=rows.reduce((a,r)=>a+r.t.wk,0),bh=rows.reduce((a,r)=>a+r.t.bk,0);
+  return{now,rows,byJob,onNow,onBrk,mh,bh};
+}
+function renderReport(){
+  const R=report(),today=isToday();
+  $('clock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  $('dateLabel').textContent=dstart(view).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(today?' · live':'');
+  const topJob=Object.entries(R.byJob).sort((a,b)=>b[1].ms-a[1].ms)[0];
+  $('headline').textContent=!R.rows.length?(today?'Nobody clocked in yet today. Tap “Clock in” on a man’s card to start the day.':'Nothing was logged on this day.')
+    :(today?R.onNow+' of '+crew.length+' men working now'+(R.onBrk?', '+R.onBrk+' on break':'')+'. ':R.rows.length+' men worked. ')+h1(R.mh)+' man-hours so far'+(topJob?', most on '+jName(topJob[0])+' ('+h1(topJob[1].ms)+' h).':'.');
+  const F=[[today?R.onNow:R.rows.length,today?'Working now':'Men on site'],[h1(R.mh),'Man-hours'],[h1(R.bh),'Break hours'],[Object.keys(R.byJob).length,'Jobs worked']];
+  $('figs').innerHTML=F.map(f=>'<div class="fig-b"><div class="fig-n">'+esc(f[0])+'</div><div class="mute small">'+f[1]+'</div></div>').join('');
+  // timeline
+  const day0=dstart(view).getTime();let lo=6,hi=18;
+  for(const s of segs){lo=Math.min(lo,Math.floor((s.start-day0)/36e5));hi=Math.max(hi,Math.ceil((end(s)-day0)/36e5))}
+  if(today)hi=Math.max(hi,Math.ceil((R.now-day0)/36e5));lo=Math.max(0,lo);hi=Math.min(24,Math.max(hi,lo+1));
+  const a=day0+lo*36e5,span=(hi-lo)*36e5,pct=t=>Math.min(100,Math.max(0,(t-a)/span*100));
+  const nowL=today?'<div class="now" style="left:'+pct(R.now)+'%"></div>':'';
+  let ax='';for(let h=lo;h<=hi;h++){const lb=new Date(day0+h*36e5).toLocaleTimeString([],{hour:'numeric'});ax+='<span class="'+((h-lo)%2?'odd':'')+'" style="left:'+((h-lo)/(hi-lo)*100)+'%">'+esc(lb)+'</span>'}
+  $('tl').innerHTML=R.rows.length?R.rows.map(r=>'<div class="lane"><div class="ln" title="'+esc(r.c.name)+'">'+esc(r.c.name)+'</div><div class="track">'+r.s.map(s=>'<div class="blk'+(s.kind==='break'?' b':'')+'" title="'+esc((s.kind==='break'?'Break':jName(s.job))+' '+fT(s.start)+'–'+(s.end?fT(s.end):'now'))+'" style="left:'+pct(s.start)+'%;width:'+(pct(end(s))-pct(s.start))+'%;'+(s.kind==='break'?'':'background:'+jColor(s.job))+'"></div>').join('')+nowL+'</div></div>').join('')
+    +'<div class="lane"><div></div><div class="axis">'+ax+'</div></div>':'<p class="mute">Lanes appear here as men clock in.</p>';
+  $('legend').innerHTML=Object.keys(R.byJob).map(j=>'<span><i class="sw" style="background:'+jColor(j)+'"></i>'+esc(jName(j))+'</span>').join('');
+  const mx=Math.max(1,...Object.values(R.byJob).map(b=>b.ms));
+  $('byJob').innerHTML=Object.entries(R.byJob).sort((x,y)=>y[1].ms-x[1].ms).map(([j,b])=>'<div class="bar"><span title="'+esc(jName(j))+'" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(jName(j))+'</span><i style="width:'+(b.ms/mx*100)+'%;background:'+jColor(j)+'"></i><span class="num">'+h1(b.ms)+' h · '+b.men.size+' men</span></div>').join('')||'<p class="mute">No work logged yet.</p>';
+  $('byMan').innerHTML=R.rows.map(r=>'<tr><td><strong>'+esc(r.c.name)+'</strong></td><td>'+fT(r.first)+'</td><td>'+(r.o?(r.o.kind==='break'?'On break':'Still in'):fT(r.last))+'</td><td class="num">'+h1(r.t.wk)+' h</td><td class="num">'+h1(r.t.bk)+' h</td><td>'+esc(r.js.map(jName).join(', '))+(r.tasks.length?' <span class="mute">('+esc(r.tasks.join(', '))+')</span>':'')+'</td></tr>').join('')||'<tr><td colspan="6" class="mute">No one yet.</td></tr>';
+  const L=[...logs].sort((x,y)=>x.t-y.t);
+  $('log').innerHTML=L.map(l=>'<li><b>'+fT(l.t)+'</b>'+(l.auto?'<span class="mute">'+esc(l.text)+'</span>':esc(l.text))+(l.auto||readOnly?'':' <button class="ghost" data-dl="'+esc(l.id)+'" aria-label="Delete note">✕</button>')+'</li>').join('')||'<li class="mute">Clock-ins, breaks and your notes show here.</li>';
+}
+
+function reportText(){
+  const R=report(),out=['DAY REPORT — '+dstart(view).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})+(isToday()?' (as of '+fT(R.now)+')':''),'',
+    'Men on site: '+R.rows.length+(isToday()?'  ·  Working now: '+R.onNow:'')+'  ·  Man-hours: '+h1(R.mh)+'  ·  Breaks: '+h1(R.bh)+' h','','BY JOB'];
+  for(const[j,b]of Object.entries(R.byJob).sort((x,y)=>y[1].ms-x[1].ms))out.push('  '+jName(j)+': '+h1(b.ms)+' h ('+b.men.size+' men)');
+  out.push('','BY MAN');
+  for(const r of R.rows)out.push('  '+r.c.name+(r.c.role?' ('+r.c.role+')':'')+' — '+fT(r.first)+'–'+(r.o?'still in':fT(r.last))+', '+h1(r.t.wk)+' h worked, '+h1(r.t.bk)+' h break — '+r.js.map(jName).join(', ')+(r.tasks.length?' ['+r.tasks.join(', ')+']':''));
+  const n=logs.filter(l=>!l.auto).sort((x,y)=>x.t-y.t);
+  if(n.length){out.push('','NOTES');for(const l of n)out.push('  '+fT(l.t)+' '+l.text)}
+  return out.join('\n');
+}
+
+/* ---- render: entries, crew, jobs ---- */
+function renderLists(){
+  const dis=readOnly?' disabled':'';
+  const jopt=(v,brk)=>jobs.map(j=>'<option value="'+esc(j.id)+'"'+(j.id===v?' selected':'')+'>'+esc(j.name)+'</option>').join('')+(brk?'<option value="__break"'+(v==='__break'?' selected':'')+'>Break</option>':'');
+  $('entries').innerHTML=[...segs].sort((a,b)=>a.start-b.start).map(s=>'<tr data-s="'+esc(s.id)+'"><td><strong>'+esc(crewName(s.crew))+'</strong></td><td><select data-f="job" aria-label="Job"'+dis+'>'+jopt(s.kind==='break'?'__break':s.job,true)+'</select></td><td><input data-f="task" value="'+esc(s.task||'')+'" maxlength="60" aria-label="Task"'+(s.kind==='break'?' disabled':dis)+'></td><td><input type="time" data-f="start" value="'+hm(s.start)+'" aria-label="Start"'+dis+'></td><td><input type="time" data-f="end" value="'+(s.end?hm(s.end):'')+'" aria-label="End (blank = still going)"'+dis+'></td><td><button class="ghost" data-f="del" aria-label="Delete entry"'+dis+'>Delete</button></td></tr>').join('')||'<tr><td colspan="6" class="mute">No entries for this day.</td></tr>';
+  $('aeMan').innerHTML=crew.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+  $('aeJob').innerHTML=jopt('',true);
+  const ajv=$('allJob').value;$('allJob').innerHTML=jobs.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.name)+'</option>').join('')||'<option value="">No jobs</option>';if(jobById(ajv))$('allJob').value=ajv;
+  $('allIn').disabled=$('allOut').disabled=!isToday()||readOnly||!crew.length;
+  $('crewList').innerHTML=crew.map(c=>'<li class="row" style="justify-content:space-between"><span><strong>'+esc(c.name)+'</strong> <span class="mute">'+esc(c.role||'')+'</span></span><button class="ghost" data-rc="'+esc(c.id)+'"'+dis+'>Remove</button></li>').join('')||'<li class="mute">No crew yet.</li>';
+  $('jobList').innerHTML=jobs.map(j=>'<li class="row" style="justify-content:space-between"><span><i class="sw" style="background:'+jColor(j.id)+'"></i>'+esc(j.name)+'</span><button class="ghost" data-rj="'+esc(j.id)+'"'+dis+'>Remove</button></li>').join('')||'<li class="mute">No jobs yet.</li>';
+}
+function renderAll(){renderBoard();renderReport();renderLists()}
+
+/* ---- events ---- */
+$('board').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)w(()=>setStatus(b.dataset.c,b.dataset.a))});
+$('board').addEventListener('change',e=>{const t=e.target,id=t.dataset.c;if(!id)return;const p=sel[id]=sel[id]||{};
+  if(t.classList.contains('jsel')){p.job=t.value;const o=openSeg(id);if(o&&o.kind==='work'&&o.job!==t.value)w(()=>setStatus(id,'work'))}
+  else if(t.classList.contains('tin')){p.task=t.value.trim();const o=openSeg(id);if(o&&o.kind==='work'&&o.task!==p.task){const{id:sid,...d}=o;w(()=>S.set('days/'+view+'/segs/'+sid,{...d,task:p.task}))}}});
+$('board').addEventListener('input',e=>{const t=e.target;if(t.classList.contains('tin'))(sel[t.dataset.c]=sel[t.dataset.c]||{}).task=t.value.trim()});
+$('allIn').onclick=()=>w(async()=>{const j=$('allJob').value;if(!j){note('Add a job first.');return}for(const c of crew){const o=openSeg(c.id);if(o&&o.kind==='work'&&o.job===j)continue;sel[c.id]={...(sel[c.id]||{}),job:j};await setStatus(c.id,'work')}});
+$('allOut').onclick=()=>w(async()=>{for(const c of crew)if(openSeg(c.id))await setStatus(c.id,'off')});
+$('entries').addEventListener('change',e=>{const t=e.target,tr=t.closest('tr[data-s]');if(!tr)return;const s=segs.find(x=>x.id===tr.dataset.s);if(!s)return;const{id,...d}=s;
+  if(t.dataset.f==='job'){if(t.value==='__break'){d.kind='break';d.job='';d.task=''}else{d.kind='work';d.job=t.value}}
+  else if(t.dataset.f==='task')d.task=t.value.trim();
+  else if(t.dataset.f==='start'&&t.value)d.start=fromHm(view,t.value);
+  else if(t.dataset.f==='end')d.end=t.value?fromHm(view,t.value):null;
+  if(d.end!=null&&d.end<d.start){note('End time is before the start — not saved.');renderLists();return}
+  w(()=>S.set('days/'+view+'/segs/'+id,d))});
+$('entries').addEventListener('click',e=>{const b=e.target.closest('button[data-f=del]');if(!b)return;const tr=b.closest('tr');
+  if(b.dataset.sure){w(()=>S.del('days/'+view+'/segs/'+tr.dataset.s))}else{b.dataset.sure='1';b.textContent='Sure?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete'}},3000)}});
+$('addEntry').onsubmit=e=>{e.preventDefault();const c=$('aeMan').value,j=$('aeJob').value;if(!c){note('Add a man first.');return}
+  const st=fromHm(view,$('aeStart').value),en=$('aeEnd').value?fromHm(view,$('aeEnd').value):null;if(en!=null&&en<st){note('End time is before the start.');return}
+  w(async()=>{await S.set('days/'+view+'/segs/'+nid(),{crew:c,kind:j==='__break'?'break':'work',job:j==='__break'?'':j,task:'',start:st,end:en});$('aeStart').value=$('aeEnd').value=''})};
+$('noteForm').onsubmit=e=>{e.preventDefault();const v=$('noteIn').value.trim();if(!v)return;w(async()=>{await S.set('days/'+view+'/log/'+nid(),{t:Date.now(),text:v,auto:false});$('noteIn').value=''})};
+$('log').addEventListener('click',e=>{const b=e.target.closest('button[data-dl]');if(b)w(()=>S.del('days/'+view+'/log/'+b.dataset.dl))});
+$('crewForm').onsubmit=e=>{e.preventDefault();const n=$('crewName').value.trim();if(!n)return;w(async()=>{await S.set('crew/'+nid(),{name:n,role:$('crewRole').value.trim(),order:Date.now()});$('crewName').value=$('crewRole').value='';$('crewName').focus()})};
+$('jobForm').onsubmit=e=>{e.preventDefault();const n=$('jobName').value.trim();if(!n)return;const used=new Set(jobs.map(j=>j.c));let c=0;while(used.has(c)&&c<PAL.length)c++;
+  w(async()=>{await S.set('jobs/'+nid(),{name:n,c:c%PAL.length,order:Date.now()});$('jobName').value=''})};
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-rc],button[data-rj]');if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Sure?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Remove'}},3000);return}
+  w(()=>S.del(b.dataset.rc?'crew/'+b.dataset.rc:'jobs/'+b.dataset.rj))});
+$('copyBtn').onclick=async()=>{const t=reportText(),box=$('copyBox');box.value=t;
+  try{await navigator.clipboard.writeText(t);$('copyBtn').textContent='Copied';box.classList.add('hide')}catch(e){box.classList.remove('hide');box.focus();box.select();$('copyBtn').textContent='Select & copy below'}
+  setTimeout(()=>$('copyBtn').textContent='Copy report',2500)};
+$('datePick').onchange=()=>{if($('datePick').value){view=$('datePick').value;subDay();renderAll()}};
+$('todayBtn').onclick=()=>{view=dkey(new Date());$('datePick').value=view;subDay();renderAll()};
+
+/* ---- live tick: time-derived text only, no writes ---- */
+setInterval(()=>{renderReport();if(isToday())for(const c of crew){const h=$('h-'+c.id);if(h)h.textContent=h1(tot(c.id).wk)+' h'}},30000);
+
+/* ---- start ---- */
+function start(store,m,msg){S=store;mode=m;note(msg);$('datePick').value=view;
+  S.sub('crew',l=>{crew=l.sort((a,b)=>(a.order||0)-(b.order||0));renderAll()});
+  S.sub('jobs',l=>{jobs=l.sort((a,b)=>(a.order||0)-(b.order||0));renderAll()});
+  subDay();renderAll();}
+renderReport();
+if(window.claude&&window.claude.use){
+  window.claude.use('db').then(db=>db?start(dbStore(db),'db',''):start(localStore(),'local','Saved on this device only — sign in to share the board live with your crew.'))
+    .catch(()=>start(localStore(),'local','Saved on this device only.'));
+}else start(localStore(),'local','Saved on this device only.');
+}
+</script>
+</body>
+</html>
