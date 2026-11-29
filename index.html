@@ -95,9 +95,16 @@ h1{font:500 clamp(34px,6vw,50px)/1.05 "EB Garamond",serif;margin:26px 0 6px;text
 mark{background:var(--h1);color:inherit;border-radius:3px}
 .muted{color:var(--soft);font-size:14px}
 textarea.field{min-height:160px;resize:vertical;font:18px/1.5 "EB Garamond",serif}
-.toast{position:fixed;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast{white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;position:fixed;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
-@media(max-width:600px){.brand span{display:none}.hb .t{display:none}.text{text-align:left}.ribbon{height:70px;width:18px}}
+#scrub{position:fixed;right:calc(2px + env(safe-area-inset-right));top:0;width:52px;height:76px;z-index:4;touch-action:none;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;cursor:grab}
+#scrub.show{opacity:1;pointer-events:auto}
+#scrub i{display:block;width:30px;height:68px;border-radius:15px;background:var(--red);box-shadow:0 4px 14px #0004;position:relative}
+#scrub i::before{content:"";position:absolute;left:9px;right:9px;top:26px;height:16px;background:repeating-linear-gradient(#fff9 0 2px,transparent 2px 7px)}
+#scrub b{position:absolute;right:58px;top:50%;transform:translateY(-50%);background:var(--ink);color:var(--bg);font:600 15px "Source Sans 3",sans-serif;padding:8px 12px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity .15s}
+#scrub.drag b{opacity:1}#scrub.drag{cursor:grabbing}
+@media(max-width:600px){.brand span{display:none}.hb .t{display:none}.bar{flex-wrap:nowrap;gap:6px}.brand{margin-right:2px;flex:none}.hb{padding:0 10px;flex:none}.hb.ref{flex:0 1 auto;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:44px}.text{text-align:left}.ribbon{height:70px;width:18px}}
+@media(max-width:400px){.brand{display:none}.hb{padding:0 9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <script>try{var t=(JSON.parse(localStorage.getItem("lamp.prefs"))||{}).theme;if(t&&t!=="auto")document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -139,6 +146,7 @@ textarea.field{min-height:160px;resize:vertical;font:18px/1.5 "EB Garamond",seri
   <div class="sh"><h2 id="shT"></h2><button class="x" id="shX" aria-label="Close">×</button></div>
   <div class="sb" id="shB"></div>
 </section>
+<div id="scrub" role="scrollbar" aria-label="Drag to scroll the chapter" aria-orientation="vertical"><i></i><b id="scrubV"></b></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -305,6 +313,22 @@ function trSheet(msg){const names=Object.keys(T);
 $("trBtn").onclick=()=>trSheet();
 
 /* nav + keys + hash */
+/* big drag handle for scrolling up and down */
+const SC=$("scrub");let scH,scDrag=false,scOff=0;
+const hdrH=()=>document.querySelector("header").getBoundingClientRect().bottom;
+const track=()=>{const top=hdrH()+8,bot=innerHeight-90;return [top,Math.max(top+1,bot-SC.offsetHeight)]};
+const maxY=()=>document.documentElement.scrollHeight-innerHeight;
+function placeScrub(){const [a,b]=track(),f=maxY()>0?scrollY/maxY():0;SC.style.transform="translateY("+(a+(b-a)*Math.min(1,Math.max(0,f)))+"px)"}
+function curVerse(){const top=hdrH()+20;for(const v of document.querySelectorAll(".v"))if(v.getBoundingClientRect().bottom>top)return v.dataset.v;return ""}
+function showScrub(){if(maxY()<innerHeight*.8||$("sheet").classList.contains("show"))return;placeScrub();SC.classList.add("show");clearTimeout(scH);if(!scDrag)scH=setTimeout(()=>SC.classList.remove("show"),1800)}
+addEventListener("scroll",()=>{if(scDrag)return;showScrub()},{passive:true});
+addEventListener("resize",placeScrub);
+SC.addEventListener("pointerdown",e=>{scDrag=true;SC.setPointerCapture(e.pointerId);SC.classList.add("drag","show");clearTimeout(scH);
+  scOff=e.clientY-SC.getBoundingClientRect().top;$("scrubV").textContent=BOOKS[cur.b]+" "+cur.c+":"+curVerse();e.preventDefault()});
+SC.addEventListener("pointermove",e=>{if(!scDrag)return;const [a,b]=track(),y=Math.min(b,Math.max(a,e.clientY-scOff));
+  SC.style.transform="translateY("+y+"px)";window.scrollTo(0,(y-a)/(b-a)*maxY());$("scrubV").textContent=BOOKS[cur.b]+" "+cur.c+":"+curVerse()});
+const scEnd=()=>{if(!scDrag)return;scDrag=false;SC.classList.remove("drag");scH=setTimeout(()=>SC.classList.remove("show"),1800)};
+SC.addEventListener("pointerup",scEnd);SC.addEventListener("pointercancel",scEnd);
 /* side slide: swipe or tap to turn the page */
 const M=document.querySelector("main"),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let turning=false;
