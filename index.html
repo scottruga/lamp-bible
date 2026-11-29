@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1a1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lamp">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Lamp Bible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: reverent, quiet, unhurried; the text leads and the app stays out of the way.
+   IDEA: a well-bound printed Bible: running head, large chapter numeral, ribbon marker.
+   PICTURE: the open page itself, with a crimson ribbon hanging from the top band.
+   COLOUR and TYPE: white paper, near-black ink band, ribbon crimson; EB Garamond text, Source Sans 3 controls.
+   LAYOUT: full-width ink band with controls, one centred reading column, sheets slide up for tools. */
+:root{color-scheme:light dark;--bg:#fdfdfb;--ink:#1d1b1e;--soft:#6c6770;--line:#e6e3e0;--band:#1c1a1f;--red:#b3122e;--card:#ffffff;--h1:#fff1a8;--h2:#cdeccd;--h3:#cfe3ff;--h4:#ffd6e0;--bandInk:#f3f0ea;
+
+
+--fs:20px}
+@media(prefers-color-scheme:dark){:root{--bg:#121114;--ink:#e9e6e1;--soft:#a39ea6;--line:#2b282e;--band:#0b0a0c;--red:#ff6b7d;--card:#1b191d;--h1:#5b4f12;--h2:#1f4a28;--h3:#1d3a63;--h4:#5e1f30}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+header{background:var(--band);color:var(--bandInk);position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+.bar{max-width:1240px;margin:auto;display:flex;align-items:center;gap:8px;padding:8px max(4vw,12px,env(safe-area-inset-right)) 8px max(4vw,12px,env(safe-area-inset-left));flex-wrap:wrap}
+.brand{font:600 24px/1 "EB Garamond",serif;letter-spacing:.01em;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand svg{width:22px;height:22px}
+.hb{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #ffffff2a;background:#ffffff10;color:var(--bandInk);display:inline-flex;align-items:center;gap:6px}
+.hb:hover{background:#ffffff22}
+.hb.ref{font:600 17px "EB Garamond",serif}
+.hb svg{width:18px;height:18px}
+main{max-width:720px;margin:auto;padding:0 max(5vw,18px) calc(140px + env(safe-area-inset-bottom));position:relative}
+.ribbon{position:absolute;right:max(5vw,18px);top:0;width:22px;height:96px;background:var(--red);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);box-shadow:inset -4px 0 0 #0002}
+.votd{margin:28px 40px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;text-align:left;width:calc(100% - 40px);display:block}
+.votd small{color:var(--red);font-weight:600;font-size:13px}
+.votd p{margin:4px 0 0;font:italic 18px/1.45 "EB Garamond",serif}
+.runhead{display:flex;justify-content:space-between;color:var(--soft);font-size:14px;margin-top:28px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-right:40px}
+h1{font:500 clamp(34px,6vw,50px)/1.05 "EB Garamond",serif;margin:26px 0 6px;text-wrap:balance}
+.text{font:var(--fs)/1.7 "EB Garamond",serif;hyphens:auto;text-align:justify}
+.text .drop{float:left;font:500 calc(var(--fs)*3.6)/.82 "EB Garamond",serif;color:var(--red);margin:6px 12px 0 0}
+.v{border-radius:4px;padding:1px 0;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.v sup{color:var(--red);font:600 .58em "Source Sans 3",sans-serif;margin:0 3px 0 2px;vertical-align:.55em}
+.v.sel{text-decoration:underline dotted var(--red) 2px;text-underline-offset:5px}
+.v.flash{animation:fl 1.6s ease-out}
+@keyframes fl{from{background:var(--h1)}}
+.lines .v{display:block;margin-bottom:6px}
+.v.c1{background:var(--h1)}.v.c2{background:var(--h2)}.v.c3{background:var(--h3)}.v.c4{background:var(--h4)}
+.v .mk{color:var(--red);font-size:.7em;margin-left:3px}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:40px}
+.pill{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;gap:6px}
+.pill:hover{border-color:var(--soft)}
+.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{color:var(--soft);padding:30px 0;text-align:center}
+/* verse action bar */
+#act{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,140%);transition:transform .25s;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #0003;padding:8px;display:flex;gap:6px;align-items:center;z-index:6;flex-wrap:wrap;justify-content:center;width:min(560px,calc(100% - 24px))}
+#act.show{transform:translate(-50%,0)}
+#act .lbl{font-weight:600;padding:0 8px;font-size:14px;width:100%;text-align:center}
+.sw{width:36px;height:36px;border-radius:50%;border:2px solid var(--line)}
+.ab{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-size:15px}
+.ab:hover{background:var(--line)}
+/* sheet */
+#scrim{position:fixed;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
+#scrim.show{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);transition:transform .25s;width:min(760px,100%);max-height:86vh;background:var(--bg);border-radius:18px 18px 0 0;z-index:9;display:flex;flex-direction:column;box-shadow:0 -10px 40px #0004}
+#sheet.show{transform:translate(-50%,0)}
+.sh{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.sh h2{font:500 26px/1.1 "EB Garamond",serif;margin:0;margin-right:auto}
+.sb{overflow:auto;padding:16px 18px calc(28px + env(safe-area-inset-bottom))}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--line);font-size:22px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.grid.ch{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
+.cell{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;text-align:left}
+.ch .cell{text-align:center}
+.cell:hover,.cell.cur{border-color:var(--red)}
+.cell.cur{color:var(--red);font-weight:600}
+.sect{font:600 14px "Source Sans 3";color:var(--soft);margin:16px 0 8px}
+.field{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.res{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 2px}
+.res b{color:var(--red);font-weight:600;font-size:14px;display:block}
+.res span{font:17px/1.5 "EB Garamond",serif}
+.res .note{font:15px/1.45 "Source Sans 3";color:var(--soft);display:block;margin-top:4px;white-space:pre-wrap}
+mark{background:var(--h1);color:inherit;border-radius:3px}
+.muted{color:var(--soft);font-size:14px}
+textarea.field{min-height:160px;resize:vertical;font:18px/1.5 "EB Garamond",serif}
+.toast{position:fixed;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media(max-width:600px){.brand span{display:none}.hb .t{display:none}.text{text-align:left}.ribbon{height:70px;width:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3c2 3 3 4.5 3 6.5a3 3 0 0 1-6 0C9 7.5 10 6 12 3z"/><path d="M5 14h14l-2 6H7z"/></svg><span>Lamp Bible</span></div>
+  <button class="hb ref" id="refBtn" aria-label="Choose book and chapter">John 1</button>
+  <button class="hb" id="trBtn" aria-label="Translation"><span id="trName">KJV</span></button>
+  <button class="hb" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="t">Search</span></button>
+  <button class="hb" id="savedBtn" aria-label="Saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="t">Saved</span></button>
+  <button class="hb" id="setBtn" aria-label="Text settings">Aa</button>
+</div></header>
+
+<main>
+  <div class="ribbon" aria-hidden="true"></div>
+  <button class="votd" id="votd"></button>
+  <div class="runhead"><span id="rhL"></span><span id="rhR"></span></div>
+  <h1 id="title">Loading…</h1>
+  <div class="text" id="text"><p class="empty">Opening the scriptures…</p></div>
+  <div class="nav"><button class="pill" id="prev">‹ <span id="prevL">Previous</span></button><button class="pill" id="next"><span id="nextL">Next</span> ›</button></div>
+</main>
+
+<div id="act" role="toolbar" aria-label="Verse actions">
+  <div class="lbl" id="actL"></div>
+  <button class="sw" style="background:var(--h1)" data-c="1" aria-label="Yellow highlight"></button>
+  <button class="sw" style="background:var(--h2)" data-c="2" aria-label="Green highlight"></button>
+  <button class="sw" style="background:var(--h3)" data-c="3" aria-label="Blue highlight"></button>
+  <button class="sw" style="background:var(--h4)" data-c="4" aria-label="Pink highlight"></button>
+  <button class="ab" id="aBm">Bookmark</button>
+  <button class="ab" id="aNote">Note</button>
+  <button class="ab" id="aCopy">Copy</button>
+  <button class="ab" id="aClr">Clear</button>
+  <button class="ab" id="aX" aria-label="Close">✕</button>
+</div>
+
+<div id="scrim"></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="sh"><h2 id="shT"></h2><button class="x" id="shX" aria-label="Close">×</button></div>
+  <div class="sb" id="shB"></div>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const BOOKS=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Solomon","Isaiah","Jeremiah","Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi","Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Revelation"];
+const ALIAS={jn:"John",jhn:"John",ps:"Psalms",psa:"Psalms",psalm:"Psalms",sos:"Song of Solomon",song:"Song of Solomon",canticles:"Song of Solomon",phm:"Philemon",jas:"James",rev:"Revelation",revelations:"Revelation",mt:"Matthew",mk:"Mark",lk:"Luke",jdg:"Judges",ezk:"Ezekiel",eze:"Ezekiel"};
+const VOTD=[[42,3,16],[18,119,105],[19,3,5],[22,40,31],[44,8,28],[49,4,13],[18,23,1],[23,29,11],[39,11,28],[57,11,1],[45,13,13],[5,1,9],[18,46,1],[48,2,8],[42,14,6],[44,12,2],[49,4,6],[18,27,1],[22,41,10],[61,4,8],[58,1,5],[18,37,4],[44,5,8],[42,16,33],[47,5,17],[18,121,1],[24,3,22],[40,6,33],[51,3,23],[19,16,3]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+const slug=b=>BOOKS[b].toLowerCase().replace(/ /g,"-");
+const refStr=(b,c,v)=>BOOKS[b]+" "+c+(v?":"+v:"");
+const store={get(k,d){try{const v=localStorage.getItem("lamp."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("lamp."+k,JSON.stringify(v))}catch(e){}}};
+
+let T={};            // translations: name -> books array
+let tr=store.get("tr","KJV");
+let cur=store.get("pos",{b:42,c:1});
+let marks=store.get("marks",{}); // "b.c.v" -> {c:color, bm:bool, n:note, t:time}
+let prefs=store.get("prefs",{fs:20,lines:false});
+let sel=null;
+
+/* ---------- IndexedDB for imported translations ---------- */
+const idb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open("lamp",1);r.onupgradeneeded=()=>r.result.createObjectStore("tr");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+async function idbAll(){const db=await idb();return new Promise(res=>{const out={},tx=db.transaction("tr").objectStore("tr").openCursor();tx.onsuccess=e=>{const c=e.target.result;if(c){out[c.key]=c.value;c.continue()}else res(out)};tx.onerror=()=>res(out)})}
+async function idbPut(k,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction("tr","readwrite");t.objectStore("tr").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function idbDel(k){const db=await idb();return new Promise(res=>{const t=db.transaction("tr","readwrite");t.objectStore("tr").delete(k);t.oncomplete=res;t.onerror=res})}
+
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),1800)}
+const bible=()=>T[tr]||T.KJV;
+const verse=(b,c,v)=>{const ch=bible()[b]?.[c-1];return ch?ch[v-1]:undefined};
+const key=(b,c,v)=>b+"."+c+"."+v;
+const saveMarks=()=>store.set("marks",marks);
+
+/* ---------- reading ---------- */
+function applyPrefs(){document.documentElement.style.setProperty("--fs",prefs.fs+"px");$("text").classList.toggle("lines",prefs.lines)}
+function render(flashV){
+  const B=bible();if(!B)return;
+  const {b,c}=cur,ch=B[b]?.[c-1];
+  $("refBtn").textContent=BOOKS[b]+" "+c;$("trName").textContent=tr;
+  $("title").textContent=BOOKS[b];
+  $("rhL").textContent=b<39?"Old Testament":"New Testament";
+  $("rhR").textContent="Chapter "+c+" of "+B[b].length;
+  document.title=BOOKS[b]+" "+c+" · Lamp Bible";
+  if(!ch||!ch.length){$("text").innerHTML='<p class="empty">This chapter is missing from the '+esc(tr)+' file.</p>'}
+  else $("text").innerHTML='<span class="drop" aria-hidden="true">'+c+'</span>'+ch.map((t,i)=>{
+    const m=marks[key(b,c,i+1)]||{};
+    return '<span class="v'+(m.c?" c"+m.c:"")+'" data-v="'+(i+1)+'" tabindex="0"><sup>'+(i+1)+'</sup>'+esc(t)+(m.bm?'<span class="mk" title="Bookmarked">◆</span>':'')+(m.n?'<span class="mk" title="Has a note">✎</span>':'')+'</span> '}).join("");
+  const p=step(-1),n=step(1);
+  $("prev").disabled=!p;$("next").disabled=!n;
+  $("prevL").textContent=p?BOOKS[p.b]+" "+p.c:"Start";$("nextL").textContent=n?BOOKS[n.b]+" "+n.c:"End";
+  store.set("pos",cur);
+  const h=slug(b)+"-"+c;if(location.hash.slice(1)!==h)history.replaceState(null,"","#"+h);
+  if(flashV){const el=document.querySelector('.v[data-v="'+flashV+'"]');if(el){el.scrollIntoView({block:"center"});el.classList.add("flash")}}
+}
+function step(d){const B=bible();let {b,c}=cur;c+=d;if(c<1){b--;if(b<0)return null;c=B[b].length}else if(c>B[b].length){b++;if(b>65)return null;c=1}return {b,c}}
+function go(b,c,v){cur={b,c};closeAct();closeSheet();render(v);if(!v)window.scrollTo(0,0)}
+
+/* ---------- reference parsing ---------- */
+function findBook(s){const n=norm(s);if(!n)return -1;
+  if(ALIAS[n])return BOOKS.indexOf(ALIAS[n]);
+  const nm=n.match(/^([1-3])(\D+)$/);if(nm&&ALIAS[nm[2]]){const j=BOOKS.indexOf(nm[1]+" "+ALIAS[nm[2]]);if(j>=0)return j}
+  const ns=BOOKS.map(norm);let i=ns.indexOf(n);if(i>=0)return i;
+  i=ns.findIndex(x=>x.startsWith(n));return i}
+function parseRef(q){const m=q.trim().match(/^([1-3]?\s*[a-zA-Z][a-zA-Z .]*?)\s*(\d+)?(?:\s*[:.]\s*(\d+))?$/);if(!m)return null;
+  const b=findBook(m[1]);if(b<0)return null;const B=bible();
+  const c=Math.min(Math.max(+m[2]||1,1),B[b].length);const v=m[3]?Math.min(+m[3],B[b][c-1].length):0;return {b,c,v}}
+
+/* ---------- verse selection ---------- */
+function openAct(v){sel=v;document.querySelectorAll(".v.sel").forEach(e=>e.classList.remove("sel"));
+  const el=document.querySelector('.v[data-v="'+v+'"]');el&&el.classList.add("sel");
+  const m=marks[key(cur.b,cur.c,v)]||{};
+  $("actL").textContent=refStr(cur.b,cur.c,v)+" · "+tr;$("aBm").textContent=m.bm?"Unbookmark":"Bookmark";$("act").classList.add("show")}
+function closeAct(){sel=null;$("act").classList.remove("show");document.querySelectorAll(".v.sel").forEach(e=>e.classList.remove("sel"))}
+function setMark(v,patch){const k=key(cur.b,cur.c,v),m={...(marks[k]||{}),...patch,t:Date.now()};
+  if(!m.c&&!m.bm&&!m.n)delete marks[k];else marks[k]=m;saveMarks();const s=sel;render();if(s)openAct(s)}
+$("text").addEventListener("click",e=>{const el=e.target.closest(".v");if(!el)return;const v=+el.dataset.v;sel===v?closeAct():openAct(v)});
+$("text").addEventListener("keydown",e=>{if(e.key==="Enter"){const el=e.target.closest(".v");el&&openAct(+el.dataset.v)}});
+document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{if(!sel)return;const k=key(cur.b,cur.c,sel);setMark(sel,{c:marks[k]?.c==b.dataset.c?0:+b.dataset.c})});
+$("aBm").onclick=()=>{if(!sel)return;const k=key(cur.b,cur.c,sel);setMark(sel,{bm:!marks[k]?.bm});toast(marks[k]?.bm?"Bookmarked":"Bookmark removed")};
+$("aClr").onclick=()=>{if(!sel)return;delete marks[key(cur.b,cur.c,sel)];saveMarks();render();closeAct()};
+$("aX").onclick=closeAct;
+$("aCopy").onclick=async()=>{if(!sel)return;const txt="“"+verse(cur.b,cur.c,sel)+"” — "+refStr(cur.b,cur.c,sel)+" ("+tr+")";
+  try{await navigator.clipboard.writeText(txt);toast("Verse copied")}catch(e){openSheet("Copy verse",'<textarea class="field" readonly>'+esc(txt)+'</textarea><p class="muted">Select the text above and copy it.</p>')}};
+$("aNote").onclick=()=>{if(!sel)return;const v=sel,k=key(cur.b,cur.c,v);
+  openSheet("Note on "+refStr(cur.b,cur.c,v),'<p style="font:18px/1.5 EB Garamond,serif;margin-top:0">'+esc(verse(cur.b,cur.c,v))+'</p><textarea class="field" id="noteTx" placeholder="Write your reflection…"></textarea><div class="row" style="margin-top:10px"><button class="pill on" id="noteSave">Save note</button>'+(marks[k]?.n?'<button class="pill" id="noteDel">Delete note</button>':'')+'</div>');
+  $("noteTx").value=marks[k]?.n||"";$("noteTx").focus();
+  $("noteSave").onclick=()=>{setMark(v,{n:$("noteTx").value.trim()});closeSheet();closeAct();toast("Note saved")};
+  if($("noteDel"))$("noteDel").onclick=()=>{setMark(v,{n:""});closeSheet();closeAct()}};
+
+/* ---------- sheet ---------- */
+function openSheet(t,html){$("shT").textContent=t;$("shB").innerHTML=html;$("shB").scrollTop=0;$("sheet").classList.add("show");$("scrim").classList.add("show")}
+function closeSheet(){$("sheet").classList.remove("show");$("scrim").classList.remove("show")}
+$("shX").onclick=closeSheet;$("scrim").onclick=closeSheet;
+
+/* books & chapters */
+function booksSheet(test){test=test??(cur.b<39?0:1);
+  const list=BOOKS.map((n,i)=>[n,i]).filter(([,i])=>test?i>=39:i<39);
+  openSheet("Books",'<input class="field" id="jump" placeholder="Go to… e.g. Romans 8:28 or ps 23" autocomplete="off"><div class="tabs" style="margin-top:12px"><button class="pill'+(test?"":" on")+'" data-t="0">Old Testament</button><button class="pill'+(test?" on":"")+'" data-t="1">New Testament</button></div><div class="grid">'+list.map(([n,i])=>'<button class="cell'+(i===cur.b?" cur":"")+'" data-b="'+i+'">'+esc(n)+'</button>').join("")+'</div>');
+  $("jump").onkeydown=e=>{if(e.key==="Enter"){const r=parseRef($("jump").value);r?go(r.b,r.c,r.v):toast("Reference not found")}};
+  $("shB").querySelectorAll("[data-t]").forEach(x=>x.onclick=()=>booksSheet(+x.dataset.t));
+  $("shB").querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>chapSheet(+x.dataset.b))}
+function chapSheet(b){const n=bible()[b].length;if(n===1)return go(b,1);
+  openSheet(BOOKS[b],'<button class="pill" id="backB">‹ All books</button><div class="sect">Choose a chapter</div><div class="grid ch">'+Array.from({length:n},(_,i)=>'<button class="cell'+(b===cur.b&&i+1===cur.c?" cur":"")+'" data-c="'+(i+1)+'">'+(i+1)+'</button>').join("")+'</div>');
+  $("backB").onclick=()=>booksSheet(b<39?0:1);
+  $("shB").querySelectorAll("[data-c]").forEach(x=>x.onclick=()=>go(b,+x.dataset.c))}
+$("refBtn").onclick=()=>booksSheet();
+
+/* search */
+let sScope="all";
+function searchSheet(){openSheet("Search the "+tr,'<input class="field" id="sq" type="search" placeholder="Words, “an exact phrase”, or a reference" autocomplete="off"><div class="tabs" style="margin-top:12px">'+[["all","Whole Bible"],["ot","Old Testament"],["nt","New Testament"],["book","This book"]].map(([k,l])=>'<button class="pill'+(sScope===k?" on":"")+'" data-s="'+k+'">'+l+'</button>').join("")+'</div><div id="sr"><p class="muted">Type at least 3 letters. All words must appear in the verse.</p></div>');
+  const q=$("sq");q.value=searchSheet.last||"";q.focus();
+  let h;q.oninput=()=>{clearTimeout(h);h=setTimeout(runSearch,180)};
+  q.onkeydown=e=>{if(e.key==="Enter"){const r=/\d/.test(q.value)&&parseRef(q.value);if(r)go(r.b,r.c,r.v)}};
+  $("shB").querySelectorAll("[data-s]").forEach(x=>x.onclick=()=>{sScope=x.dataset.s;$("shB").querySelectorAll("[data-s]").forEach(y=>y.classList.toggle("on",y===x));runSearch()});
+  if(q.value)runSearch()}
+function runSearch(){const raw=$("sq").value.trim();searchSheet.last=raw;const out=$("sr");
+  if(raw.length<3){out.innerHTML='<p class="muted">Type at least 3 letters. All words must appear in the verse.</p>';return}
+  const phrases=[...raw.matchAll(/"([^"]+)"|“([^”]+)”|(\S+)/g)].map(m=>(m[1]||m[2]||m[3]).toLowerCase()).filter(Boolean);
+  const B=bible(),hits=[];let total=0;
+  const [lo,hi]=sScope==="ot"?[0,38]:sScope==="nt"?[39,65]:sScope==="book"?[cur.b,cur.b]:[0,65];
+  for(let b=lo;b<=hi;b++)(B[b]||[]).forEach((ch,ci)=>(ch||[]).forEach((t,vi)=>{const l=t.toLowerCase();if(phrases.every(p=>l.includes(p))){total++;if(hits.length<300)hits.push([b,ci+1,vi+1,t])}}));
+  const rx=new RegExp("("+phrases.map(p=>esc(p).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","gi");
+  out.innerHTML='<p class="muted">'+total.toLocaleString()+' verse'+(total===1?"":"s")+(total>300?" · showing the first 300":"")+'</p>'+(total?hits.map(([b,c,v,t])=>'<button class="res" data-r="'+b+'.'+c+'.'+v+'"><b>'+esc(refStr(b,c,v))+'</b><span>'+esc(t).replace(rx,"<mark>$1</mark>")+'</span></button>').join(""):'<p class="empty">No verses match. Try fewer words.</p>');
+  out.querySelectorAll("[data-r]").forEach(x=>x.onclick=()=>{const [b,c,v]=x.dataset.r.split(".").map(Number);go(b,c,v)})}
+$("searchBtn").onclick=searchSheet;
+
+/* saved */
+let savedTab="bm";
+function savedSheet(){const ks=Object.keys(marks).filter(k=>savedTab==="bm"?marks[k].bm:savedTab==="hl"?marks[k].c:marks[k].n).sort((a,b)=>marks[b].t-marks[a].t);
+  openSheet("Saved",'<div class="tabs">'+[["bm","Bookmarks"],["hl","Highlights"],["nt","Notes"]].map(([k,l])=>'<button class="pill'+(savedTab===k?" on":"")+'" data-k="'+k+'">'+l+'</button>').join("")+'</div>'+
+  (ks.length?ks.map(k=>{const [b,c,v]=k.split(".").map(Number),m=marks[k];return '<button class="res" data-r="'+k+'"><b>'+esc(refStr(b,c,v))+'</b><span'+(m.c?' style="background:var(--h'+m.c+');border-radius:4px"':'')+'>'+esc(verse(b,c,v)||"")+'</span>'+(m.n?'<span class="note">'+esc(m.n)+'</span>':'')+'</button>'}).join("")
+  :'<p class="empty">Nothing here yet. Tap any verse while reading to '+(savedTab==="bm"?"bookmark":savedTab==="hl"?"highlight":"add a note to")+' it.</p>')+'<p class="muted" style="margin-top:18px">Saved on this device only. Make a backup file to keep them safe or move them to another device.</p><div class="row"><button class="pill" id="bkOut">Export backup</button><label class="pill" for="bkIn">Restore backup</label><input type="file" id="bkIn" accept=".json,application/json" hidden></div>');
+  $("bkOut").onclick=()=>{const blob=new Blob([JSON.stringify({app:"lamp",marks},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="lamp-bible-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+  $("bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||j.app!=="lamp"||typeof j.marks!=="object")throw 0;const n=Object.keys(j.marks).filter(k=>/^\d+\.\d+\.\d+$/.test(k)).length;for(const k in j.marks)if(/^\d+\.\d+\.\d+$/.test(k))marks[k]={...(marks[k]||{}),...j.marks[k]};saveMarks();render();savedSheet();toast(n+" saved verses restored")}catch(err){toast("That isn’t a Lamp backup file")}};
+  $("shB").querySelectorAll("[data-k]").forEach(x=>x.onclick=()=>{savedTab=x.dataset.k;savedSheet()});
+  $("shB").querySelectorAll("[data-r]").forEach(x=>x.onclick=()=>{const [b,c,v]=x.dataset.r.split(".").map(Number);go(b,c,v)})}
+$("savedBtn").onclick=savedSheet;
+
+/* settings */
+function setSheet(){openSheet("Text settings",'<div class="sect">Text size</div><div class="row"><button class="pill" id="fsD" aria-label="Smaller">A−</button><span id="fsV" style="min-width:56px;text-align:center">'+prefs.fs+'px</span><button class="pill" id="fsU" aria-label="Larger">A+</button></div><div class="sect">Layout</div><div class="row"><button class="pill'+(prefs.lines?"":" on")+'" data-l="0">Paragraph</button><button class="pill'+(prefs.lines?" on":"")+'" data-l="1">Verse per line</button></div><p style="font:var(--fs)/1.6 EB Garamond,serif;margin-top:20px">'+esc(verse(18,119,105)||"")+'</p>');
+  const upd=d=>{prefs.fs=Math.min(30,Math.max(15,prefs.fs+d));store.set("prefs",prefs);applyPrefs();$("fsV").textContent=prefs.fs+"px"};
+  $("fsD").onclick=()=>upd(-1);$("fsU").onclick=()=>upd(1);
+  $("shB").querySelectorAll("[data-l]").forEach(x=>x.onclick=()=>{prefs.lines=x.dataset.l==="1";store.set("prefs",prefs);applyPrefs();setSheet()})}
+$("setBtn").onclick=setSheet;
+
+/* translations */
+function toBooks(j){let a=Array.isArray(j)?j:(j.books||j.Books||null);if(!a)throw new Error("No list of books found");
+  const out=a.map(x=>Array.isArray(x)?(typeof x[0]==="string"?x[1]:x):(x.chapters||x.Chapters||[]).map(c=>Array.isArray(c)?c:(c.verses||c.Verses||[]).map(v=>typeof v==="string"?v:(v.text||v.Text||""))));
+  if(out.length!==66)throw new Error("Expected 66 books, found "+out.length);
+  return out.map(ch=>ch.map(c=>c.map(v=>String(v))))}
+function trSheet(msg){const names=Object.keys(T);
+  openSheet("Translation",'<div class="tabs">'+names.map(n=>'<button class="pill'+(n===tr?" on":"")+'" data-n="'+esc(n)+'">'+esc(n)+'</button>').join("")+'</div>'+
+  '<p class="muted">KJV (King James Version) is included and is public domain. The New King James Version is copyrighted by Thomas Nelson, so it can’t be bundled here.</p>'+
+  '<div class="sect">Add NKJV or another translation</div><p class="muted" style="margin-top:0">If you have a licensed copy as a JSON file (66 books → chapters → verses), load it here. It stays in this browser.</p>'+
+  '<div class="row"><input class="field" id="trN" value="NKJV" style="max-width:160px" aria-label="Translation name"><input type="file" id="trF" accept=".json,application/json" aria-label="Translation file"></div>'+(msg?'<p style="color:var(--red)">'+esc(msg)+'</p>':'')+
+  (names.length>1?'<div class="sect">Remove</div><div class="row">'+names.filter(n=>n!=="KJV").map(n=>'<button class="pill" data-d="'+esc(n)+'">Remove '+esc(n)+'</button>').join("")+'</div>':''));
+  $("shB").querySelectorAll("[data-n]").forEach(x=>x.onclick=()=>{tr=x.dataset.n;store.set("tr",tr);closeSheet();render()});
+  $("shB").querySelectorAll("[data-d]").forEach(x=>x.onclick=async()=>{const n=x.dataset.d;delete T[n];await idbDel(n).catch(()=>{});if(tr===n){tr="KJV";store.set("tr",tr);render()}trSheet()});
+  $("trF").onchange=async e=>{const f=e.target.files[0];if(!f)return;const name=($("trN").value.trim()||"NKJV").slice(0,12);
+    try{const books=toBooks(JSON.parse((await f.text()).replace(/^﻿/,"")));T[name]=books;tr=name;store.set("tr",tr);
+      try{await idbPut(name,books)}catch(err){toast("Loaded, but couldn’t save for next visit")}
+      closeSheet();render();toast(name+" loaded")}catch(err){trSheet("Couldn’t read that file: "+err.message)}}}
+$("trBtn").onclick=()=>trSheet();
+
+/* nav + keys + hash */
+$("prev").onclick=()=>{const p=step(-1);p&&go(p.b,p.c)};$("next").onclick=()=>{const n=step(1);n&&go(n.b,n.c)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closeAct();return}
+  if($("sheet").classList.contains("show")||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==="ArrowLeft")$("prev").click();if(e.key==="ArrowRight")$("next").click();if(e.key==="/"){e.preventDefault();searchSheet()}});
+function fromHash(){const h=location.hash.slice(1).match(/^([a-z0-9-]+?)-(\d+)$/);if(!h)return null;const b=BOOKS.findIndex((_,i)=>slug(i)===h[1]);return b<0?null:{b,c:Math.min(+h[2],bible()[b].length)||1}}
+addEventListener("hashchange",()=>{const r=fromHash();if(r&&(r.b!==cur.b||r.c!==cur.c))go(r.b,r.c)});
+
+function showVotd(){const d=new Date(),day=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),[b,c,v]=VOTD[day%VOTD.length];
+  $("votd").innerHTML='<small>Verse of the day · '+esc(refStr(b,c,v))+'</small><p>'+esc(verse(b,c,v)||"")+'</p>';$("votd").onclick=()=>go(b,c,v)}
+
+/* boot */
+applyPrefs();
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+fetch("kjv.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(async d=>{
+  T.KJV=d.map(x=>x[1]);
+  try{Object.assign(T,await idbAll())}catch(e){}
+  if(!T[tr])tr="KJV";
+  if(!(cur.b>=0&&cur.b<66))cur={b:42,c:1};
+  cur=fromHash()||cur;showVotd();render();
+}).catch(e=>{$("title").textContent="Couldn’t open the Bible text";$("text").innerHTML='<p class="empty">Please reload the page.</p>'});
+}
+</script>
+</body>
+</html>
