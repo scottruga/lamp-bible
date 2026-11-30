@@ -111,6 +111,17 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,monospace;background:var(--
 .chk{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--ink);font-weight:500;min-height:44px}.chk input{min-height:0;width:22px;height:22px;accent-color:var(--acc)}
 .warn{font-size:15px;padding:8px 12px;border-radius:10px;background:light-dark(#fff3e8,#2b1c10);margin:-4px 0 14px}.warn:empty{display:none}
 .cost{color:var(--mute)}
+.wkhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.wknav{display:flex;gap:6px;align-items:center}.wknav strong{font:700 22px/1.1 "Barlow Condensed",sans-serif;padding:0 6px;white-space:nowrap}
+table.wk{min-width:640px}table.wk th,table.wk td{white-space:nowrap}
+table.wk th:first-child,table.wk td:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+table.wk tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+table.wk .link{min-height:32px;font-weight:600;color:var(--ink);text-decoration:none;line-height:1.15}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:10px}
+.days div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;gap:4px}
+.days i{display:block;width:70%;max-width:46px;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+.days .z i{background:var(--line)}
+@media(max-width:700px){.tabs a{font-size:12px}}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px);font-weight:600}
 .toast button{background:transparent;color:var(--acc);border:0;min-height:44px}
 .toast[hidden]{display:none}
@@ -137,6 +148,7 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,monospace;background:var(--
   <nav class="tabs" aria-label="Sections">
     <a href="#board" data-v="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Board</a>
     <a href="#report" data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Report</a>
+    <a href="#week" data-v="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>Week</a>
     <a href="#times" data-v="times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Fix times</a>
     <a href="#setup" data-v="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M17 7v6M14 10h6"/></svg>Crew &amp; jobs</a>
   </nav>
@@ -167,6 +179,21 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,monospace;background:var(--
     <table class="stack" style="margin-top:6px"><thead id="byManH"></thead><tbody id="byMan"></tbody></table></div>
 </div></section>
 
+<section class="view band" id="v-week" hidden><div class="wrap">
+  <div class="wkhead"><div class="wknav"><button id="wkPrev" aria-label="Previous week">‹</button><strong id="wkLabel"></strong><button id="wkNext" aria-label="Next week">›</button><button id="wkNow" class="link" style="margin-left:6px">This week</button></div>
+    <div class="row"><label class="chk" id="wkIncL" hidden><input type="checkbox" id="wkInc" checked>Include pay</label><button id="wkCopy" class="pri">Copy weekly report</button></div></div>
+  <pre id="wkBox" hidden aria-label="Weekly report text" style="margin-bottom:16px"></pre>
+  <p class="headline" id="wkHeadline"></p>
+  <div class="figs" id="wkFigs"></div>
+  <div class="warn" id="wkWarn"></div>
+  <div class="panel"><strong>Hours and pay by man</strong> <span class="mute small">· tap a day to open it</span>
+    <div class="scroll" style="margin-top:8px"><table class="wk"><thead id="wkH"></thead><tbody id="wkB"></tbody><tfoot id="wkF"></tfoot></table></div></div>
+  <div class="cols">
+    <div class="panel"><strong>Man-hours each day</strong><div class="days" id="wkDays"></div></div>
+    <div class="panel"><strong>By job</strong><div id="wkJobs" style="margin-top:8px"></div></div>
+  </div>
+</div></section>
+
 <section class="view band" id="v-times" hidden><div class="wrap">
   <h2>Fix times</h2>
   <p class="mute" style="margin-top:0">Someone forgot to clock in or out? Add or change their time here. The report updates straight away.</p>
@@ -193,6 +220,8 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,monospace;background:var(--
       <label style="flex:1 1 90px">Currency<input id="pCur" maxlength="4" placeholder="$"></label>
       <label style="flex:1 1 130px">Overtime after (hrs/day)<input id="pOt" type="number" min="0" step="0.5" inputmode="decimal" placeholder="None"></label>
       <label style="flex:1 1 110px">Overtime rate ×<input id="pMult" type="number" min="1" step="0.05" inputmode="decimal" placeholder="1.5"></label>
+      <label style="flex:1 1 130px">Overtime after (hrs/week)<input id="pWk" type="number" min="0" step="0.5" inputmode="decimal" placeholder="None"></label>
+      <label style="flex:1 1 130px">Pay week starts<select id="pWs"><option value="1">Monday</option><option value="0">Sunday</option><option value="6">Saturday</option></select></label>
     </div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="pBrk">Pay for breaks</label>
   </div>
@@ -216,7 +245,7 @@ const fromHm=(k,v)=>{const[h,m]=v.split(':').map(Number);const d=dstart(k);d.set
 const h1=ms=>(ms/36e5).toFixed(1);
 const dur=ms=>{const m=Math.round(ms/6e4);return m<60?m+'m':Math.floor(m/60)+'h '+pad(m%60)+'m'};
 
-const PAYDEF={cur:'$',otAfter:null,otMult:1.5,paidBreaks:false,rates:{}};
+const PAYDEF={cur:'$',otAfter:null,otWeek:null,weekStart:1,otMult:1.5,paidBreaks:false,rates:{}};
 let pay={...PAYDEF},payExists=false,canPay=false,canEdit=null;
 let S=null,readOnly=false,crew=[],jobs=[],segs=[],logs=[],view=dkey(new Date()),unsubDay=[],ready=false;
 const sel={},openTask={};
@@ -290,9 +319,10 @@ async function setStatus(id,kind){
 }
 
 /* ---- tabs ---- */
-const VIEWS=['board','report','times','setup'];
+const VIEWS=['board','report','week','times','setup'];
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='board';
   for(const x of VIEWS)$('v-'+x).hidden=x!==v;
+  if(v==='week'){subWeek();renderWeek()}
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 
@@ -335,11 +365,15 @@ function renderBoard(){
 }
 
 /* ---- labour cost ---- */
-function costOf(id){const r=+pay.rates[id]||0,thr=pay.otAfter>0?pay.otAfter*36e5:Infinity,mult=+pay.otMult||1;let cum=0,tot=0,otMs=0;const by={};
-  for(const s of mySegs(id)){const d=end(s)-s.start;
-    if(s.kind==='break'){if(pay.paidBreaks){const c=d/36e5*r;tot+=c;by.__break=(by.__break||0)+c}continue}
-    const reg=Math.min(d,Math.max(0,thr-cum)),ot=d-reg;cum+=d;otMs+=ot;const c=(reg+ot*mult)/36e5*r;tot+=c;by[s.job]=(by[s.job]||0)+c}
-  return{tot,by,otMs,rate:r}}
+/* days: one sorted segment list per day, in date order. Daily overtime resets each day; weekly overtime counts regular hours across the list. */
+function payCalc(days,r){const dThr=pay.otAfter>0?pay.otAfter*36e5:Infinity,wThr=pay.otWeek>0?pay.otWeek*36e5:Infinity,mult=+pay.otMult||1;
+  let wk=0,tot=0,otMs=0,workMs=0,brkMs=0;const by={};
+  for(const day of days){let dc=0;for(const s of day){const d=end(s)-s.start;
+    if(s.kind==='break'){brkMs+=d;if(pay.paidBreaks){const c=d/36e5*r;tot+=c;by.__break=(by.__break||0)+c}continue}
+    workMs+=d;const reg=Math.min(d,Math.max(0,dThr-dc),Math.max(0,wThr-wk)),ot=d-reg;dc+=d;wk+=reg;otMs+=ot;
+    const c=(reg+ot*mult)/36e5*r;tot+=c;by[s.job]=(by[s.job]||0)+c}}
+  return{tot,by,otMs,workMs,brkMs,rate:r}}
+function costOf(id){return payCalc([mySegs(id)],+pay.rates[id]||0)}
 const money=(v,dp)=>String(pay.cur||'')+v.toLocaleString(undefined,{minimumFractionDigits:dp??2,maximumFractionDigits:dp??2});
 async function savePay(ch,msg){const next={...JSON.parse(JSON.stringify(pay)),...ch};await act(()=>put('pay/settings',next),msg)}
 
@@ -405,9 +439,62 @@ function renderLists(){
 }
 function renderPay(){$('payPanel').hidden=!canPay;$('crewList').classList.toggle('pay',canPay);if(!canPay)return;
   const a=document.activeElement;if(a&&a.closest&&a.closest('#payPanel'))return;
-  $('pCur').value=pay.cur||'';$('pOt').value=pay.otAfter>0?pay.otAfter:'';$('pMult').value=pay.otMult||'';$('pBrk').checked=!!pay.paidBreaks;
-  for(const id of ['pCur','pOt','pMult','pBrk'])$(id).disabled=readOnly}
-function renderAll(){renderPay();renderBoard();renderReport();renderLists()}
+  $('pCur').value=pay.cur||'';$('pOt').value=pay.otAfter>0?pay.otAfter:'';$('pMult').value=pay.otMult||'';$('pBrk').checked=!!pay.paidBreaks;$('pWk').value=pay.otWeek>0?pay.otWeek:'';$('pWs').value=String(pay.weekStart??1);
+  for(const id of ['pCur','pOt','pMult','pBrk','pWk','pWs'])$(id).disabled=readOnly}
+/* ---- week ---- */
+let wkStart=null,wkSubbed='',wkUnsubs=[],wkData={};
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+function weekOf(k){const d=dstart(k),ws=+(pay.weekStart??1);return addDays(d,-((d.getDay()-ws+7)%7))}
+const wkKeys=()=>Array.from({length:7},(_,i)=>dkey(addDays(wkStart,i)));
+function subWeek(){if(!S)return;if(!wkStart)wkStart=weekOf(view);const ks=wkKeys(),sig=ks.join();if(sig===wkSubbed)return;
+  wkUnsubs.forEach(u=>u());wkData={};wkSubbed=sig;
+  wkUnsubs=ks.map(k=>S.sub('days/'+k+'/segs',l=>{wkData[k]=l;renderWeek()}));renderWeek()}
+function week(){
+  const ks=wkKeys(),ids=new Set(crew.map(c=>c.id));for(const k of ks)for(const s of wkData[k]||[])ids.add(s.crew);
+  const rows=[...ids].map(id=>{const per=ks.map(k=>(wkData[k]||[]).filter(s=>s.crew===id).sort((a,b)=>a.start-b.start));
+    const p=payCalc(per,+pay.rates[id]||0),dayMs=per.map(l=>l.filter(s=>s.kind==='work').reduce((a,s)=>a+end(s)-s.start,0));
+    return{id,name:crewName(id),p,dayMs,days:dayMs.filter(x=>x>0).length}}).filter(r=>r.p.workMs>0);
+  const dayTot=ks.map((_,i)=>rows.reduce((a,r)=>a+r.dayMs[i],0)),jobs={};
+  for(const k of ks)for(const s of wkData[k]||[])if(s.kind==='work'){const j=jobs[s.job]=jobs[s.job]||{ms:0,cost:0,men:new Set()};j.ms+=end(s)-s.start;j.men.add(s.crew)}
+  for(const r of rows)for(const[j,c]of Object.entries(r.p.by))if(jobs[j])jobs[j].cost+=c;
+  const brkCost=rows.reduce((a,r)=>a+(r.p.by.__break||0),0);
+  return{ks,rows,dayTot,jobs,brkCost,mh:rows.reduce((a,r)=>a+r.p.workMs,0),ot:rows.reduce((a,r)=>a+r.p.otMs,0),cost:rows.reduce((a,r)=>a+r.p.tot,0),loaded:ks.every(k=>wkData[k]),noRate:rows.filter(r=>!r.p.rate).map(r=>r.name)}}
+const wkFmt=(k,o)=>dstart(k).toLocaleDateString([],o);
+function renderWeek(){if($('v-week').hidden)return;if(!wkStart){subWeek();return}
+  const W=week(),cp=canPay,ks=W.ks,today=dkey(new Date());
+  $('wkLabel').textContent=wkFmt(ks[0],{day:'numeric',month:'short'})+' – '+wkFmt(ks[6],{day:'numeric',month:'short'});
+  $('wkNow').hidden=ks.includes(today);$('wkIncL').hidden=!cp;
+  $('wkHeadline').textContent=!W.loaded?'Loading the week…':!W.rows.length?'No time logged this week.':
+    W.rows.length+(W.rows.length===1?' man':' men')+' worked '+h1(W.mh)+' man-hours'+(ks.includes(today)?' so far this week':' this week')+(W.ot?', '+h1(W.ot)+' h of it overtime':'')+(cp?' — '+money(W.cost,0)+' in labour.':'.');
+  const F=[[h1(W.mh),'Man-hours'],[h1(W.ot),'Overtime hours'],[W.rows.length,'Men worked'],[W.dayTot.filter(x=>x>0).length,'Days worked']];
+  if(cp)F.splice(1,0,[money(W.cost,0),'Total pay']);
+  $('wkFigs').innerHTML=F.map(f=>'<div class="fig-b"><div class="fig-n">'+esc(f[0])+'</div><div class="mute small">'+f[1]+'</div></div>').join('');
+  $('wkWarn').textContent=cp&&W.noRate.length?'No pay rate yet for '+W.noRate.join(', ')+' — their pay shows as $0 until you add one on Crew & jobs.':'';
+  $('wkH').innerHTML='<tr><th>Name</th>'+ks.map(k=>'<th class="num"><button class="link" data-day="'+k+'">'+esc(wkFmt(k,{weekday:'short'}))+'<br><span class="mute small">'+esc(wkFmt(k,{day:'numeric'}))+'</span></button></th>').join('')+'<th class="num">Total</th><th class="num">OT</th>'+(cp?'<th class="num">Pay</th>':'')+'</tr>';
+  $('wkB').innerHTML=W.rows.map(r=>'<tr><td><strong>'+esc(r.name)+'</strong></td>'+r.dayMs.map(ms=>'<td class="num">'+(ms?h1(ms):'<span class="mute">–</span>')+'</td>').join('')+'<td class="num"><strong>'+h1(r.p.workMs)+'</strong></td><td class="num">'+(r.p.otMs?h1(r.p.otMs):'<span class="mute">–</span>')+'</td>'+(cp?'<td class="num"><strong>'+(r.p.rate?money(r.p.tot):'<span class="cost">No rate</span>')+'</strong></td>':'')+'</tr>').join('')||'<tr><td colspan="'+(cp?11:10)+'" class="mute">'+(W.loaded?'No time logged this week.':'Loading…')+'</td></tr>';
+  $('wkF').innerHTML=W.rows.length?'<tr><td>Total</td>'+W.dayTot.map(ms=>'<td class="num">'+(ms?h1(ms):'–')+'</td>').join('')+'<td class="num">'+h1(W.mh)+'</td><td class="num">'+h1(W.ot)+'</td>'+(cp?'<td class="num">'+money(W.cost)+'</td>':'')+'</tr>':'';
+  const mx=Math.max(1,...W.dayTot);
+  $('wkDays').innerHTML=ks.map((k,i)=>'<div class="'+(W.dayTot[i]?'':'z')+'"><span class="num">'+(W.dayTot[i]?h1(W.dayTot[i]):'')+'</span><i style="height:'+(W.dayTot[i]/mx*100)+'%"></i><span'+(k===today?' style="color:var(--acc);font-weight:700"':' class="mute"')+'>'+esc(wkFmt(k,{weekday:'narrow'}))+'</span></div>').join('');
+  const jm=Math.max(1,...Object.values(W.jobs).map(j=>j.ms));
+  $('wkJobs').innerHTML=Object.entries(W.jobs).sort((a,b)=>b[1].ms-a[1].ms).map(([j,b])=>'<div class="bar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(jName(j))+'">'+esc(jName(j))+'</span><i style="width:'+(b.ms/jm*100)+'%;background:'+jColor(j)+'"></i><span class="num">'+h1(b.ms)+' h'+(cp?' · <strong>'+money(b.cost,0)+'</strong>':'')+'</span></div>').join('')+(cp&&W.brkCost?'<div class="bar"><span class="mute">Paid breaks</span><i></i><span class="num"><strong>'+money(W.brkCost,0)+'</strong></span></div>':'')||'<p class="mute">No work logged.</p>';
+}
+function weekText(){const W=week(),ic=canPay&&$('wkInc').checked,ks=W.ks;
+  const out=['WEEKLY REPORT — '+wkFmt(ks[0],{weekday:'short',day:'numeric',month:'short'})+' to '+wkFmt(ks[6],{weekday:'short',day:'numeric',month:'short',year:'numeric'}),'',
+    'Men: '+W.rows.length+' · Man-hours: '+h1(W.mh)+' · Overtime: '+h1(W.ot)+' h'+(ic?' · Total pay: '+money(W.cost):''),'','BY MAN'];
+  for(const r of W.rows)out.push('  '+r.name+' — '+h1(r.p.workMs)+' h'+(r.p.otMs?' ('+h1(r.p.otMs)+' h OT)':'')+', '+r.days+(r.days===1?' day':' days')+(ic?' — '+(r.p.rate?money(r.p.tot)+' @ '+money(r.p.rate)+'/h':'no rate set'):'')+'\n      '+ks.map((k,i)=>wkFmt(k,{weekday:'short'})+' '+(r.dayMs[i]?h1(r.dayMs[i]):'–')).join(' · '));
+  out.push('','BY JOB');for(const[j,b]of Object.entries(W.jobs).sort((a,b)=>b[1].ms-a[1].ms))out.push('  '+jName(j)+' — '+h1(b.ms)+' h'+(ic?' — '+money(b.cost):''));
+  if(ic&&W.brkCost)out.push('  Paid breaks — '+money(W.brkCost));
+  out.push('','BY DAY');ks.forEach((k,i)=>out.push('  '+wkFmt(k,{weekday:'short',day:'numeric',month:'short'})+' — '+h1(W.dayTot[i])+' h'));
+  return out.join('\n')}
+$('wkPrev').onclick=()=>{wkStart=addDays(wkStart,-7);subWeek()};
+$('wkNext').onclick=()=>{wkStart=addDays(wkStart,7);subWeek()};
+$('wkNow').onclick=()=>{wkStart=weekOf(dkey(new Date()));subWeek()};
+$('wkH').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;view=b.dataset.day;$('datePick').value=view;subDay();renderAll();location.hash='#report'});
+$('wkCopy').onclick=async()=>{const t=weekText(),box=$('wkBox');box.textContent=t;
+  try{await navigator.clipboard.writeText(t);box.hidden=true;toast('Weekly report copied',false)}
+  catch(e){box.hidden=false;const r=document.createRange();r.selectNodeContents(box);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast('Press and hold the text below to copy it',false)}};
+
+function renderAll(){renderPay();renderBoard();renderReport();renderLists();renderWeek()}
 
 /* ---- events ---- */
 const nextColor=()=>{const used=jobs.map(j=>j.c);let c=0;while(used.includes(c)&&c<PAL.length)c++;return c%PAL.length};
@@ -454,6 +541,9 @@ $('payPanel').addEventListener('change',e=>{const t=e.target;
   if(t.id==='pCur')savePay({cur:t.value.trim().slice(0,4)},'Currency saved');
   if(t.id==='pOt')savePay({otAfter:t.value===''?null:Math.max(0,+t.value)},t.value===''?'Overtime turned off':'Overtime after '+t.value+' h a day');
   if(t.id==='pMult')savePay({otMult:Math.max(1,+t.value||1.5)},'Overtime rate saved');
+  if(t.id==='pWk')savePay({otWeek:t.value===''?null:Math.max(0,+t.value)},t.value===''?'Weekly overtime turned off':'Overtime after '+t.value+' h a week');
+  if(t.id==='pWs'){wkStart=null;wkSubbed=''}
+  if(t.id==='pWs')savePay({weekStart:+t.value},'Pay week now starts '+t.selectedOptions[0].text);
   if(t.id==='pBrk')savePay({paidBreaks:t.checked},t.checked?'Breaks are paid':'Breaks are unpaid')});
 $('copyBtn').onclick=async()=>{const t=reportText(),box=$('copyBox');box.textContent=t;
   try{await navigator.clipboard.writeText(t);box.hidden=true;toast('Report copied — paste it into a text or email',false)}
@@ -462,7 +552,7 @@ $('datePick').onchange=()=>{if($('datePick').value){view=$('datePick').value;sub
 
 /* ---- live tick: time text only, no writes ---- */
 setInterval(()=>{
-  renderReport();
+  renderReport();renderWeek();
   if($('labChip'))$('labChip').textContent=money(report().cost.tot,0)+' labour';
   for(const c of crew){const o=openSeg(c.id),h=document.querySelector('[data-h="'+CSS.escape(c.id)+'"]'),el=document.querySelector('[data-el="'+CSS.escape(c.id)+'"]');
     if(h)h.textContent=dur(tot(c.id).wk);if(el&&o)el.textContent=dur(Date.now()-o.start)}
@@ -480,7 +570,7 @@ function start(store,msg,local){S=store;note(msg);$('datePick').value=view;if(lo
   S.sub('pay',l=>{const d=l.find(x=>x.id==='settings');payExists=!!d;if(d){const{id,...r}=d;pay={...PAYDEF,...r,rates:{...(r.rates||{})}};canPay=true}else{pay={...PAYDEF};canPay=local||canEdit===true}renderAll()});
   S.sub('crew',l=>{crew=l.sort((a,b)=>(a.order||0)-(b.order||0)||(a.id<b.id?-1:1));ready=true;renderAll()});
   S.sub('jobs',l=>{jobs=l.sort((a,b)=>(a.order||0)-(b.order||0)||(a.id<b.id?-1:1));renderAll()});
-  subDay();renderAll()}
+  subDay();renderAll();if(location.hash==='#week')subWeek()}
 route();renderReport();
 if(window.claude&&window.claude.use){
   window.claude.use('db').then(db=>db?start(dbStore(db),''):start(localStore(),'Saved on this device only — sign in to share the board live with your crew.',true)).catch(()=>start(localStore(),'Saved on this device only.',true));
