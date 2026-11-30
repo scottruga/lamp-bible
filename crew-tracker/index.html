@@ -106,12 +106,17 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,monospace;background:var(--
 .list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
 .list li{padding-bottom:8px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center}
 .list.jobs li{grid-template-columns:auto minmax(0,1fr) auto}
+.list.pay li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 6.5em auto}
+.rate{position:relative}.rate input{width:100%;padding-left:28px}.rate span{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.chk{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--ink);font-weight:500;min-height:44px}.chk input{min-height:0;width:22px;height:22px;accent-color:var(--acc)}
+.warn{font-size:15px;padding:8px 12px;border-radius:10px;background:light-dark(#fff3e8,#2b1c10);margin:-4px 0 14px}.warn:empty{display:none}
+.cost{color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px);font-weight:600}
 .toast button{background:transparent;color:var(--acc);border:0;min-height:44px}
 .toast[hidden]{display:none}
 @media(min-width:701px){.toast{bottom:24px}}
 @media(prefers-reduced-motion:no-preference){.toast{animation:up .2s ease-out}@keyframes up{from{transform:translate(-50%,12px);opacity:0}}}
-@media(max-width:520px){.axis span.odd{display:none}.lane{grid-template-columns:5em minmax(0,1fr)}.list li{grid-template-columns:minmax(0,1fr) auto}.list li .role{grid-column:1}}
+@media(max-width:520px){.bar{grid-template-columns:minmax(0,1fr) auto;row-gap:4px;margin:10px 0}.bar i{grid-column:1/-1;grid-row:2}.axis span.odd{display:none}.lane{grid-template-columns:5em minmax(0,1fr)}.list li{grid-template-columns:minmax(0,1fr) auto}.list li .role{grid-column:1}.list.pay li{grid-template-columns:minmax(0,1fr) 6.5em}.list.pay li .role{grid-column:1}.list.pay li .ghost{grid-column:2}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);padding-top:10px}.stack td:empty{display:none}}
 </style><script>try{const m=localStorage.getItem('crewtrack-mode');if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch(e){}</script><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -146,10 +151,11 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,monospace;background:var(--
 </div></section>
 
 <section class="view band" id="v-report" hidden><div class="wrap">
-  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Day report</h2><button id="copyBtn" class="pri">Copy report to send</button></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Day report</h2><div class="row"><label class="chk" id="incCostL" hidden><input type="checkbox" id="incCost" checked>Include costs</label><button id="copyBtn" class="pri">Copy report to send</button></div></div>
   <pre id="copyBox" hidden aria-label="Report text"></pre>
   <p class="headline" id="headline"></p>
   <div class="figs" id="figs"></div>
+  <div class="warn" id="rateWarn"></div>
   <div class="panel"><div class="row" style="justify-content:space-between"><strong>Who worked when</strong><span class="mute small">Striped = break · orange line = now</span></div>
     <div id="tl" style="margin-top:10px"></div><div class="legend" id="legend"></div></div>
   <div class="cols">
@@ -158,7 +164,7 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,monospace;background:var(--
       <form id="noteForm" class="row"><input id="noteIn" placeholder="Add a note — delivery, weather, issue…" style="flex:1 1 200px" maxlength="300" aria-label="Note"><button class="pri">Add note</button></form></div>
   </div>
   <div class="panel"><strong>Each man</strong>
-    <table class="stack" style="margin-top:6px"><thead><tr><th>Name</th><th>Started</th><th>Finished</th><th class="num">Worked</th><th class="num">Breaks</th><th>Jobs</th></tr></thead><tbody id="byMan"></tbody></table></div>
+    <table class="stack" style="margin-top:6px"><thead id="byManH"></thead><tbody id="byMan"></tbody></table></div>
 </div></section>
 
 <section class="view band" id="v-times" hidden><div class="wrap">
@@ -182,6 +188,14 @@ pre{white-space:pre-wrap;font:14px/1.45 ui-monospace,monospace;background:var(--
   <div><h2>Jobs</h2><p class="mute small" style="margin-top:0">A job or site the crew works on. Tap a name to change it.</p>
     <form id="jobForm" class="row"><input id="jobName" placeholder="e.g. 14 Oak St — framing" required maxlength="60" style="flex:3 1 200px" aria-label="Job name"><button class="pri">Add</button></form>
     <ul class="list jobs" id="jobList"></ul></div>
+  <div id="payPanel" hidden><h2>Pay settings</h2><p class="mute small" style="margin-top:0">Set each man’s hourly rate in the Crew list. Rates and costs are only shown to you and anyone you share this page with as an Editor.</p>
+    <div class="row" style="align-items:end">
+      <label style="flex:1 1 90px">Currency<input id="pCur" maxlength="4" placeholder="$"></label>
+      <label style="flex:1 1 130px">Overtime after (hrs/day)<input id="pOt" type="number" min="0" step="0.5" inputmode="decimal" placeholder="None"></label>
+      <label style="flex:1 1 110px">Overtime rate ×<input id="pMult" type="number" min="1" step="0.05" inputmode="decimal" placeholder="1.5"></label>
+    </div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="pBrk">Pay for breaks</label>
+  </div>
 </div></section>
 </main>
 
@@ -202,6 +216,8 @@ const fromHm=(k,v)=>{const[h,m]=v.split(':').map(Number);const d=dstart(k);d.set
 const h1=ms=>(ms/36e5).toFixed(1);
 const dur=ms=>{const m=Math.round(ms/6e4);return m<60?m+'m':Math.floor(m/60)+'h '+pad(m%60)+'m'};
 
+const PAYDEF={cur:'$',otAfter:null,otMult:1.5,paidBreaks:false,rates:{}};
+let pay={...PAYDEF},payExists=false,canPay=false,canEdit=null;
 let S=null,readOnly=false,crew=[],jobs=[],segs=[],logs=[],view=dkey(new Date()),unsubDay=[],ready=false;
 const sel={},openTask={};
 
@@ -224,6 +240,7 @@ function note(t){$('banner').textContent=t}
 /* ---- writes with undo ---- */
 let txn=null,lastTxn=null,toastT;
 function cur(p){const s=p.split('/');const id=s[s.length-1];
+  if(s[0]==='pay')return payExists?JSON.parse(JSON.stringify(pay)):null;
   const arr=s[0]==='crew'?crew:s[0]==='jobs'?jobs:s[2]==='segs'?segs:logs;const f=arr.find(x=>x.id===id);if(!f)return null;const{id:_,...d}=f;return d}
 async function put(p,d){if(txn&&!txn.some(o=>o.p===p))txn.push({p,before:cur(p)});await S.set(p,d)}
 async function drop(p){if(txn&&!txn.some(o=>o.p===p))txn.push({p,before:cur(p)});await S.del(p)}
@@ -295,7 +312,7 @@ function renderBoard(){
   $('allIn').parentElement.hidden=false;
   const st=crew.map(c=>openSeg(c.id)?.kind||'off');
   const nW=st.filter(x=>x==='work').length,nB=st.filter(x=>x==='break').length,nO=st.length-nW-nB;
-  $('chips').innerHTML='<span class="chip">'+nW+' working</span><span class="chip">'+nB+' on break</span><span class="chip">'+nO+' not in</span>';
+  $('chips').innerHTML='<span class="chip">'+nW+' working</span><span class="chip">'+nB+' on break</span><span class="chip">'+nO+' not in</span>'+(canPay?'<span class="chip" id="labChip">'+money(report().cost.tot,0)+' labour</span>':'');
   $('board').innerHTML='<div class="board">'+crew.map(c=>{
     const o=openSeg(c.id),all=mySegs(c.id),last=all.filter(s=>s.kind==='work').pop();
     const p=sel[c.id]=sel[c.id]||{};if(!jobById(p.job))p.job=(o&&o.kind==='work'&&o.job)||(last&&last.job)||jobs[0].id;if(p.task==null)p.task=(o&&o.task)||(last&&last.task)||'';
@@ -317,12 +334,22 @@ function renderBoard(){
   if(aid&&$(aid)){$(aid).focus();try{if(pos!=null)$(aid).setSelectionRange(pos,pos)}catch(e){}}
 }
 
+/* ---- labour cost ---- */
+function costOf(id){const r=+pay.rates[id]||0,thr=pay.otAfter>0?pay.otAfter*36e5:Infinity,mult=+pay.otMult||1;let cum=0,tot=0,otMs=0;const by={};
+  for(const s of mySegs(id)){const d=end(s)-s.start;
+    if(s.kind==='break'){if(pay.paidBreaks){const c=d/36e5*r;tot+=c;by.__break=(by.__break||0)+c}continue}
+    const reg=Math.min(d,Math.max(0,thr-cum)),ot=d-reg;cum+=d;otMs+=ot;const c=(reg+ot*mult)/36e5*r;tot+=c;by[s.job]=(by[s.job]||0)+c}
+  return{tot,by,otMs,rate:r}}
+const money=(v,dp)=>String(pay.cur||'')+v.toLocaleString(undefined,{minimumFractionDigits:dp??2,maximumFractionDigits:dp??2});
+async function savePay(ch,msg){const next={...JSON.parse(JSON.stringify(pay)),...ch};await act(()=>put('pay/settings',next),msg)}
+
 /* ---- render: report ---- */
 function report(){
   const rows=crew.map(c=>{const s=mySegs(c.id),t=tot(c.id),o=openSeg(c.id);
-    return{c,s,t,o,js:[...new Set(s.filter(x=>x.kind==='work').map(x=>x.job))],tasks:[...new Set(s.filter(x=>x.kind==='work'&&x.task).map(x=>x.task))],first:s[0]?.start,last:o?null:(s.length?Math.max(...s.map(end)):null)}}).filter(r=>r.s.length);
+    return{c,s,t,o,js:[...new Set(s.filter(x=>x.kind==='work').map(x=>x.job))],tasks:[...new Set(s.filter(x=>x.kind==='work'&&x.task).map(x=>x.task))],first:s[0]?.start,last:o?null:(s.length?Math.max(...s.map(end)):null),k:costOf(c.id)}}).filter(r=>r.s.length);
+  const cost={tot:0,by:{}};for(const r of rows){cost.tot+=r.k.tot;for(const[j,v]of Object.entries(r.k.by))cost.by[j]=(cost.by[j]||0)+v}
   const byJob={};for(const s of segs)if(s.kind==='work'){const b=byJob[s.job]=byJob[s.job]||{ms:0,men:new Set()};b.ms+=end(s)-s.start;b.men.add(s.crew)}
-  return{now:Date.now(),rows,byJob,onNow:rows.filter(r=>r.o&&r.o.kind==='work').length,onBrk:rows.filter(r=>r.o&&r.o.kind==='break').length,mh:rows.reduce((a,r)=>a+r.t.wk,0),bh:rows.reduce((a,r)=>a+r.t.bk,0)};
+  return{now:Date.now(),rows,byJob,cost,noRate:rows.filter(r=>!r.k.rate).map(r=>r.c.name),onNow:rows.filter(r=>r.o&&r.o.kind==='work').length,onBrk:rows.filter(r=>r.o&&r.o.kind==='break').length,mh:rows.reduce((a,r)=>a+r.t.wk,0),bh:rows.reduce((a,r)=>a+r.t.bk,0)};
 }
 function renderReport(){
   const R=report(),today=isToday();
@@ -330,8 +357,11 @@ function renderReport(){
   $('dateLabel').textContent=dstart(view).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})+(today?' · today':'');
   const topJob=Object.entries(R.byJob).sort((a,b)=>b[1].ms-a[1].ms)[0];
   $('headline').textContent=!R.rows.length?(today?'Nobody’s clocked in yet today. Clock men in on the Board tab and this report fills in by itself.':'Nothing was logged on this day.')
-    :(today?R.onNow+' of '+crew.length+' men working now'+(R.onBrk?', '+R.onBrk+' on break':'')+'. ':R.rows.length+' men worked. ')+h1(R.mh)+' man-hours'+(today?' so far':'')+(topJob?', most on '+jName(topJob[0])+'.':'.');
+    :(today?R.onNow+' of '+crew.length+' men working now'+(R.onBrk?', '+R.onBrk+' on break':'')+'. ':R.rows.length+' men worked. ')+h1(R.mh)+' man-hours'+(today?' so far':'')+(canPay&&R.cost.tot?', '+money(R.cost.tot,0)+' labour':'')+(topJob?', most on '+jName(topJob[0])+'.':'.');
   const F=[[today?R.onNow:R.rows.length,today?'Working now':'Men on site'],[h1(R.mh),'Man-hours'],[h1(R.bh),'Break hours'],[Object.keys(R.byJob).length,'Jobs worked']];
+  if(canPay)F.splice(2,0,[money(R.cost.tot,0),'Labour cost'+(today?' so far':'')]);
+  $('rateWarn').textContent=canPay&&R.noRate.length?'No pay rate yet for '+R.noRate.join(', ')+' — add it on the Crew & jobs tab so the cost is right.':'';
+  $('incCostL').hidden=!canPay;
   $('figs').innerHTML=F.map(f=>'<div class="fig-b"><div class="fig-n">'+esc(f[0])+'</div><div class="mute small">'+f[1]+'</div></div>').join('');
   const day0=dstart(view).getTime();let lo=24,hi=0;
   for(const s of segs){lo=Math.min(lo,Math.floor((s.start-day0)/36e5));hi=Math.max(hi,Math.ceil((end(s)-day0)/36e5))}
@@ -342,17 +372,20 @@ function renderReport(){
   $('tl').innerHTML=R.rows.length?R.rows.map(r=>'<div class="lane"><div class="ln" title="'+esc(r.c.name)+'">'+esc(r.c.name)+'</div><div class="track">'+r.s.map(s=>'<div class="blk'+(s.kind==='break'?' b':'')+'" title="'+esc((s.kind==='break'?'Break':jName(s.job))+' '+fT(s.start)+'–'+(s.end?fT(s.end):'now'))+'" style="left:'+pct(s.start)+'%;width:'+(pct(end(s))-pct(s.start))+'%;'+(s.kind==='break'?'':'background:'+jColor(s.job))+'"></div>').join('')+nowL+'</div></div>').join('')+'<div class="lane"><div></div><div class="axis">'+ax+'</div></div>':'<p class="mute">A row for each man appears here as they clock in.</p>';
   $('legend').innerHTML=Object.keys(R.byJob).map(j=>'<span><i class="sw" style="background:'+jColor(j)+'"></i>'+esc(jName(j))+'</span>').join('');
   const mx=Math.max(1,...Object.values(R.byJob).map(b=>b.ms));
-  $('byJob').innerHTML=Object.entries(R.byJob).sort((x,y)=>y[1].ms-x[1].ms).map(([j,b])=>'<div class="bar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(jName(j))+'">'+esc(jName(j))+'</span><i style="width:'+(b.ms/mx*100)+'%;background:'+jColor(j)+'"></i><span class="num">'+h1(b.ms)+' h · '+b.men.size+(b.men.size===1?' man':' men')+'</span></div>').join('')||'<p class="mute">No work logged yet.</p>';
-  $('byMan').innerHTML=R.rows.map(r=>'<tr><td><strong>'+esc(r.c.name)+'</strong></td><td>'+fT(r.first)+'</td><td>'+(r.o?(r.o.kind==='break'?'On break':'Still working'):fT(r.last))+'</td><td class="num">'+dur(r.t.wk)+'</td><td class="num">'+dur(r.t.bk)+'</td><td>'+esc(r.js.map(jName).join(', '))+(r.tasks.length?' <span class="mute">('+esc(r.tasks.join(', '))+')</span>':'')+'</td></tr>').join('')||'<tr><td colspan="6" class="mute">No one yet.</td></tr>';
+  $('byJob').innerHTML=Object.entries(R.byJob).sort((x,y)=>y[1].ms-x[1].ms).map(([j,b])=>'<div class="bar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(jName(j))+'">'+esc(jName(j))+'</span><i style="width:'+(b.ms/mx*100)+'%;background:'+jColor(j)+'"></i><span class="num">'+h1(b.ms)+' h · '+b.men.size+(b.men.size===1?' man':' men')+(canPay?' · <strong>'+money(R.cost.by[j]||0,0)+'</strong>':'')+'</span></div>').join('')+(canPay&&R.cost.by.__break?'<div class="bar"><span class="mute">Paid breaks</span><i></i><span class="num"><strong>'+money(R.cost.by.__break,0)+'</strong></span></div>':'')||'<p class="mute">No work logged yet.</p>';
+  $('byManH').innerHTML='<tr><th>Name</th><th>Started</th><th>Finished</th><th class="num">Worked</th><th class="num">Breaks</th>'+(canPay?'<th class="num">Cost</th>':'')+'<th>Jobs</th></tr>';
+  $('byMan').innerHTML=R.rows.map(r=>'<tr><td><strong>'+esc(r.c.name)+'</strong></td><td>'+fT(r.first)+'</td><td>'+(r.o?(r.o.kind==='break'?'On break':'Still working'):fT(r.last))+'</td><td class="num">'+dur(r.t.wk)+'</td><td class="num">'+dur(r.t.bk)+'</td>'+(canPay?'<td class="num">'+(r.k.rate?money(r.k.tot)+(r.k.otMs?' <span class="cost">('+dur(r.k.otMs)+' OT)</span>':''):'<span class="cost">No rate</span>')+'</td>':'')+'<td>'+esc(r.js.map(jName).join(', '))+(r.tasks.length?' <span class="mute">('+esc(r.tasks.join(', '))+')</span>':'')+'</td></tr>').join('')||'<tr><td colspan="7" class="mute">No one yet.</td></tr>';
   const L=[...logs].sort((x,y)=>x.t-y.t);
   $('log').innerHTML=L.map(l=>'<li><b>'+fT(l.t)+'</b>'+(l.auto?'<span class="mute">'+esc(l.text)+'</span>':'<strong>'+esc(l.text)+'</strong>')+(l.auto||readOnly?'':' <button class="ghost" data-dl="'+esc(l.id)+'" aria-label="Delete note" style="min-height:36px">Delete</button>')+'</li>').join('')||'<li class="mute">Clock-ins, breaks and your notes show up here.</li>';
 }
 function reportText(){
   const R=report(),out=['DAY REPORT — '+dstart(view).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})+(isToday()?' (as of '+fT(R.now)+')':''),'',
-    'Men on site: '+R.rows.length+(isToday()?' · Working now: '+R.onNow:'')+' · Man-hours: '+h1(R.mh)+' · Breaks: '+h1(R.bh)+' h','','BY JOB'];
-  for(const[j,b]of Object.entries(R.byJob).sort((x,y)=>y[1].ms-x[1].ms))out.push('  '+jName(j)+': '+h1(b.ms)+' h ('+b.men.size+(b.men.size===1?' man)':' men)'));
+    'Men on site: '+R.rows.length+(isToday()?' · Working now: '+R.onNow:'')+' · Man-hours: '+h1(R.mh)+' · Breaks: '+h1(R.bh)+' h'+(canPay&&$('incCost').checked?' · Labour: '+money(R.cost.tot):''),'','BY JOB'];
+  const ic=canPay&&$('incCost').checked;
+  for(const[j,b]of Object.entries(R.byJob).sort((x,y)=>y[1].ms-x[1].ms))out.push('  '+jName(j)+': '+h1(b.ms)+' h ('+b.men.size+(b.men.size===1?' man)':' men)')+(ic?' — '+money(R.cost.by[j]||0):''));
+  if(ic&&R.cost.by.__break)out.push('  Paid breaks — '+money(R.cost.by.__break));
   out.push('','BY MAN');
-  for(const r of R.rows)out.push('  '+r.c.name+(r.c.role?' ('+r.c.role+')':'')+' — '+fT(r.first)+' to '+(r.o?'still working':fT(r.last))+', '+h1(r.t.wk)+' h worked, '+h1(r.t.bk)+' h break — '+r.js.map(jName).join(', ')+(r.tasks.length?' ['+r.tasks.join(', ')+']':''));
+  for(const r of R.rows)out.push('  '+r.c.name+(r.c.role?' ('+r.c.role+')':'')+' — '+fT(r.first)+' to '+(r.o?'still working':fT(r.last))+', '+h1(r.t.wk)+' h worked, '+h1(r.t.bk)+' h break'+(ic&&r.k.rate?', '+money(r.k.tot)+(r.k.otMs?' incl. '+h1(r.k.otMs)+' h OT':''):'')+' — '+r.js.map(jName).join(', ')+(r.tasks.length?' ['+r.tasks.join(', ')+']':''));
   const n=logs.filter(l=>!l.auto).sort((x,y)=>x.t-y.t);
   if(n.length){out.push('','NOTES');for(const l of n)out.push('  '+fT(l.t)+' '+l.text)}
   return out.join('\n');
@@ -367,10 +400,14 @@ function renderLists(){
   $('aeJob').innerHTML=jopt(aj||jobs[0]?.id);
   const a=document.activeElement,keep=a&&a.closest&&a.closest('#crewList,#jobList');
   if(keep)return;
-  $('crewList').innerHTML=crew.map(c=>'<li><input data-ec="'+esc(c.id)+'" data-k="name" value="'+esc(c.name)+'" maxlength="40" aria-label="Name"'+dis+'><input class="role" data-ec="'+esc(c.id)+'" data-k="role" value="'+esc(c.role||'')+'" placeholder="Role" maxlength="40" aria-label="Role"'+dis+'><button class="ghost" data-rc="'+esc(c.id)+'"'+dis+'>Remove</button></li>').join('')||'<li class="mute" style="display:block">No crew yet.</li>';
+  $('crewList').innerHTML=crew.map(c=>'<li><input data-ec="'+esc(c.id)+'" data-k="name" value="'+esc(c.name)+'" maxlength="40" aria-label="Name"'+dis+'><input class="role" data-ec="'+esc(c.id)+'" data-k="role" value="'+esc(c.role||'')+'" placeholder="Role" maxlength="40" aria-label="Role"'+dis+'>'+(canPay?'<div class="rate"><span>'+esc(pay.cur||'')+'</span><input data-rate="'+esc(c.id)+'" type="number" min="0" step="0.01" inputmode="decimal" value="'+esc(pay.rates[c.id]??'')+'" placeholder="/hr" aria-label="Hourly rate for '+esc(c.name)+'"'+dis+'></div>':'')+'<button class="ghost" data-rc="'+esc(c.id)+'"'+dis+'>Remove</button></li>').join('')||'<li class="mute" style="display:block">No crew yet.</li>';
   $('jobList').innerHTML=jobs.map(j=>'<li><i class="sw" style="background:'+jColor(j.id)+'"></i><input data-ej="'+esc(j.id)+'" value="'+esc(j.name)+'" maxlength="60" aria-label="Job name"'+dis+'><button class="ghost" data-rj="'+esc(j.id)+'"'+dis+'>Remove</button></li>').join('')||'<li class="mute" style="display:block">No jobs yet.</li>';
 }
-function renderAll(){renderBoard();renderReport();renderLists()}
+function renderPay(){$('payPanel').hidden=!canPay;$('crewList').classList.toggle('pay',canPay);if(!canPay)return;
+  const a=document.activeElement;if(a&&a.closest&&a.closest('#payPanel'))return;
+  $('pCur').value=pay.cur||'';$('pOt').value=pay.otAfter>0?pay.otAfter:'';$('pMult').value=pay.otMult||'';$('pBrk').checked=!!pay.paidBreaks;
+  for(const id of ['pCur','pOt','pMult','pBrk'])$(id).disabled=readOnly}
+function renderAll(){renderPay();renderBoard();renderReport();renderLists()}
 
 /* ---- events ---- */
 const nextColor=()=>{const used=jobs.map(j=>j.c);let c=0;while(used.includes(c)&&c<PAL.length)c++;return c%PAL.length};
@@ -412,6 +449,12 @@ $('v-setup').addEventListener('focusout',()=>setTimeout(()=>{if(!document.active
 $('v-setup').addEventListener('click',e=>{const b=e.target.closest('button[data-rc],button[data-rj]');if(!b)return;
   if(b.dataset.rc){const c=crew.find(x=>x.id===b.dataset.rc);act(()=>drop('crew/'+b.dataset.rc),(c?c.name:'Man')+' removed')}
   else{const j=jobById(b.dataset.rj);act(()=>drop('jobs/'+b.dataset.rj),(j?j.name:'Job')+' removed')}});
+$('crewList').addEventListener('change',e=>{const t=e.target;if(!t.dataset.rate)return;const v=t.value===''?null:Math.max(0,+t.value);const rates={...pay.rates};if(v==null||isNaN(v))delete rates[t.dataset.rate];else rates[t.dataset.rate]=Math.round(v*100)/100;savePay({rates},'Rate saved for '+crewName(t.dataset.rate))});
+$('payPanel').addEventListener('change',e=>{const t=e.target;
+  if(t.id==='pCur')savePay({cur:t.value.trim().slice(0,4)},'Currency saved');
+  if(t.id==='pOt')savePay({otAfter:t.value===''?null:Math.max(0,+t.value)},t.value===''?'Overtime turned off':'Overtime after '+t.value+' h a day');
+  if(t.id==='pMult')savePay({otMult:Math.max(1,+t.value||1.5)},'Overtime rate saved');
+  if(t.id==='pBrk')savePay({paidBreaks:t.checked},t.checked?'Breaks are paid':'Breaks are unpaid')});
 $('copyBtn').onclick=async()=>{const t=reportText(),box=$('copyBox');box.textContent=t;
   try{await navigator.clipboard.writeText(t);box.hidden=true;toast('Report copied — paste it into a text or email',false)}
   catch(e){box.hidden=false;const r=document.createRange();r.selectNodeContents(box);const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Press and hold the text below to copy it',false)}};
@@ -420,6 +463,7 @@ $('datePick').onchange=()=>{if($('datePick').value){view=$('datePick').value;sub
 /* ---- live tick: time text only, no writes ---- */
 setInterval(()=>{
   renderReport();
+  if($('labChip'))$('labChip').textContent=money(report().cost.tot,0)+' labour';
   for(const c of crew){const o=openSeg(c.id),h=document.querySelector('[data-h="'+CSS.escape(c.id)+'"]'),el=document.querySelector('[data-el="'+CSS.escape(c.id)+'"]');
     if(h)h.textContent=dur(tot(c.id).wk);if(el&&o)el.textContent=dur(Date.now()-o.start)}
 },20000);
@@ -432,14 +476,16 @@ $('modeSeg').onclick=e=>{const b=e.target.closest('button[data-m]');if(b)setMode
 setMode(document.documentElement.dataset.mode||'auto');
 
 /* ---- start ---- */
-function start(store,msg){S=store;note(msg);$('datePick').value=view;
+function start(store,msg,local){S=store;note(msg);$('datePick').value=view;if(local)canPay=true;
+  S.sub('pay',l=>{const d=l.find(x=>x.id==='settings');payExists=!!d;if(d){const{id,...r}=d;pay={...PAYDEF,...r,rates:{...(r.rates||{})}};canPay=true}else{pay={...PAYDEF};canPay=local||canEdit===true}renderAll()});
   S.sub('crew',l=>{crew=l.sort((a,b)=>(a.order||0)-(b.order||0)||(a.id<b.id?-1:1));ready=true;renderAll()});
   S.sub('jobs',l=>{jobs=l.sort((a,b)=>(a.order||0)-(b.order||0)||(a.id<b.id?-1:1));renderAll()});
   subDay();renderAll()}
 route();renderReport();
 if(window.claude&&window.claude.use){
-  window.claude.use('db').then(db=>db?start(dbStore(db),''):start(localStore(),'Saved on this device only — sign in to share the board live with your crew.')).catch(()=>start(localStore(),'Saved on this device only.'));
-}else start(localStore(),'Saved on this device only.');
+  window.claude.use('db').then(db=>db?start(dbStore(db),''):start(localStore(),'Saved on this device only — sign in to share the board live with your crew.',true)).catch(()=>start(localStore(),'Saved on this device only.',true));
+  window.claude.use('user').then(async u=>{canEdit=u?await u.canEdit():null;if(canEdit===true&&!canPay){canPay=true;if(S)renderAll()}}).catch(()=>{});
+}else start(localStore(),'Saved on this device only.',true);
 }
 </script>
 </body>
