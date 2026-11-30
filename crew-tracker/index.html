@@ -153,6 +153,9 @@ table.wk .link{min-height:32px;font-weight:600;color:var(--ink);text-decoration:
 @media(max-width:700px){.sticky-bar{bottom:calc(64px + env(safe-area-inset-bottom))}}
 .safetynote{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:light-dark(#fff3e8,#2b1c10);margin-bottom:14px;font-weight:600}
 .safetynote:empty{display:none}
+.safetynote div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;width:100%}
+.qs{margin:6px 0 0;padding-left:20px}.qs li{margin:4px 0}
+.hist{list-style:none;padding:0;margin:8px 0 0}.hist li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px);font-weight:600}
 .toast button{background:transparent;color:var(--acc);border:0;min-height:44px}
 .toast[hidden]{display:none}
@@ -228,6 +231,8 @@ table.wk .link{min-height:32px;font-weight:600;color:var(--ink);text-decoration:
 </div></section>
 
 <section class="view band" id="v-safety" hidden><div class="wrap">
+  <div id="talkHome" class="panel" style="margin-bottom:22px"></div>
+  <div id="talkEdWrap" hidden></div>
   <div id="jsaHome">
     <h2>Job safety analysis</h2>
     <p class="mute" style="margin-top:0">One JSA per job each day. Fill it in, have each man sign on, then mark it complete. Next time, it starts from the last completed one for that job.</p>
@@ -235,6 +240,7 @@ table.wk .link{min-height:32px;font-weight:600;color:var(--ink);text-decoration:
     <form id="jsaNew" class="row panel" style="align-items:end"><label style="flex:2 1 200px">Start a JSA for<select id="jsaJob"></select></label><button class="pri" style="flex:1 1 140px">Start JSA</button></form>
   </div>
   <div id="jsaEdWrap" hidden></div>
+  <datalist id="talkLib"></datalist>
   <pre id="jsaBox" hidden aria-label="JSA text"></pre>
 </div></section>
 
@@ -291,6 +297,7 @@ const dur=ms=>{const m=Math.round(ms/6e4);return m<60?m+'m':Math.floor(m/60)+'h 
 
 const PAYDEF={cur:'$',otAfter:null,otWeek:null,weekStart:1,otMult:1.5,paidBreaks:false,rates:{}};
 let pay={...PAYDEF},payExists=false,canPay=false,canEdit=null;
+let talks=[],talkOpen=null,tdraft=null,tSaveT=null,tChain=Promise.resolve(),newTalk=null;
 let jsas=[],tpls=[],newJsa=null,jsaOpen=null,draft=null,draftPath='',saveT=null,saveChain=Promise.resolve();
 let S=null,readOnly=false,crew=[],jobs=[],segs=[],logs=[],view=dkey(new Date()),unsubDay=[],ready=false;
 const sel={},openTask={};
@@ -315,7 +322,7 @@ function note(t){$('banner').textContent=t}
 let txn=null,lastTxn=null,toastT;
 function cur(p){const s=p.split('/');const id=s[s.length-1];
   if(s[0]==='pay')return payExists?JSON.parse(JSON.stringify(pay)):null;
-  const arr=s[0]==='crew'?crew:s[0]==='jobs'?jobs:s[0]==='jsaTpl'?tpls:s[2]==='segs'?segs:s[2]==='jsa'?jsas:logs;const f=arr.find(x=>x.id===id);if(!f)return null;const{id:_,...d}=f;return d}
+  const arr=s[0]==='talks'?talks:s[0]==='crew'?crew:s[0]==='jobs'?jobs:s[0]==='jsaTpl'?tpls:s[2]==='segs'?segs:s[2]==='jsa'?jsas:logs;const f=arr.find(x=>x.id===id);if(!f)return null;const{id:_,...d}=f;return d}
 async function put(p,d){if(txn&&!txn.some(o=>o.p===p))txn.push({p,before:cur(p)});await S.set(p,d)}
 async function drop(p){if(txn&&!txn.some(o=>o.p===p))txn.push({p,before:cur(p)});await S.del(p)}
 async function act(fn,msg){
@@ -386,7 +393,9 @@ function renderBoard(){
   }
   $('allIn').parentElement.hidden=false;
   {const act_=activeJobs(),miss=act_.filter(j=>!jsas.some(x=>x.job===j&&x.done));
-   $('safetyNote').innerHTML=isToday()&&miss.length?'<span>⚠ No completed JSA yet for '+esc(miss.map(jName).join(', '))+'</span><button class="pri" data-gosafety>Open Safety</button>':'';}
+   const msgs=[];if(isToday()&&miss.length)msgs.push('⚠ No completed JSA yet for '+esc(miss.map(jName).join(', ')));
+   if(isToday()&&!talks.some(t=>t.done&&talkWeek(t)===thisWeekKey()))msgs.push('⚠ No toolbox talk done yet this week');
+   $('safetyNote').innerHTML=msgs.length?'<div><span>'+msgs.join('<br>')+'</span><button class="pri" data-gosafety>Open Safety</button></div>':'';}
   const st=crew.map(c=>openSeg(c.id)?.kind||'off');
   const nW=st.filter(x=>x==='work').length,nB=st.filter(x=>x==='break').length,nO=st.length-nW-nB;
   $('chips').innerHTML='<span class="chip">'+nW+' working</span><span class="chip">'+nB+' on break</span><span class="chip">'+nO+' not in</span>'+(canPay?'<span class="chip" id="labChip">'+money(report().cost.tot,0)+' labour</span>':'');
@@ -514,6 +523,7 @@ function renderWeek(){if($('v-week').hidden)return;if(!wkStart){subWeek();return
   $('wkNow').hidden=ks.includes(today);$('wkIncL').hidden=!cp;
   $('wkHeadline').textContent=!W.loaded?'Loading the week…':!W.rows.length?'No time logged this week.':
     W.rows.length+(W.rows.length===1?' man':' men')+' worked '+h1(W.mh)+' man-hours'+(ks.includes(today)?' so far this week':' this week')+(W.ot?', '+h1(W.ot)+' h of it overtime':'')+(cp?' — '+money(W.cost,0)+' in labour.':'.');
+  {const tk=talks.filter(t=>talkWeek(t)===ks[0]&&t.done);if(W.loaded)$('wkHeadline').textContent+=tk.length?' Toolbox talk: '+tk.map(t=>t.topic+' ('+Object.keys(t.signs||{}).length+' attended)').join(', ')+'.':' No toolbox talk recorded.'}
   const F=[[h1(W.mh),'Man-hours'],[h1(W.ot),'Overtime hours'],[W.rows.length,'Men worked'],[W.dayTot.filter(x=>x>0).length,'Days worked']];
   if(cp)F.splice(1,0,[money(W.cost,0),'Total pay']);
   $('wkFigs').innerHTML=F.map(f=>'<div class="fig-b"><div class="fig-n">'+esc(f[0])+'</div><div class="mute small">'+f[1]+'</div></div>').join('');
@@ -533,6 +543,8 @@ function weekText(){const W=week(),ic=canPay&&$('wkInc').checked,ks=W.ks;
   out.push('','BY JOB');for(const[j,b]of Object.entries(W.jobs).sort((a,b)=>b[1].ms-a[1].ms))out.push('  '+jName(j)+' — '+h1(b.ms)+' h'+(ic?' — '+money(b.cost):''));
   if(ic&&W.brkCost)out.push('  Paid breaks — '+money(W.brkCost));
   out.push('','BY DAY');ks.forEach((k,i)=>out.push('  '+wkFmt(k,{weekday:'short',day:'numeric',month:'short'})+' — '+h1(W.dayTot[i])+' h'));
+  const tk=talks.filter(t=>talkWeek(t)===ks[0]);out.push('','TOOLBOX TALK');if(!tk.length)out.push('  None recorded');
+  for(const t of tk)out.push('  '+t.topic+' — '+wkFmt(t.date,{weekday:'short',day:'numeric',month:'short'})+', '+Object.keys(t.signs||{}).length+' attended'+(t.done?'':' (not complete)'));
   return out.join('\n')}
 $('wkPrev').onclick=()=>{wkStart=addDays(wkStart,-7);subWeek()};
 $('wkNext').onclick=()=>{wkStart=addDays(wkStart,7);subWeek()};
@@ -574,7 +586,9 @@ const sv=v=>esc(v||'');
 function renderSafety(){
   if(!$('v-safety'))return;
   const live=!readOnly,dis=live?'':' disabled',active=activeJobs();
-  $('jsaHome').hidden=!!jsaOpen;$('jsaEdWrap').hidden=!jsaOpen;
+  renderTalks();
+  $('talkHome').hidden=!!(jsaOpen||talkOpen);$('jsaHome').hidden=!!(jsaOpen||talkOpen);$('jsaEdWrap').hidden=!jsaOpen;
+  if(talkOpen)return;
   if(!jsaOpen){
     $('jsaList').innerHTML=jsas.length?[...jsas].sort((a,b)=>(a.created||0)-(b.created||0)).map(j=>{const n=Object.keys(j.signs||{}).length,men=crew.filter(c=>openSeg(c.id)||mySegs(c.id).length).length;
       return '<div class="jcard" style="--jc:'+jColor(j.job)+'"><div class="row" style="justify-content:space-between"><div class="nm">'+esc(jName(j.job))+'</div><span class="badge '+(j.done?'ok':'draft')+'">'+(j.done?'Complete':'Not finished')+'</span></div>'
@@ -650,6 +664,103 @@ $('v-safety').addEventListener('click',e=>{const b=e.target.closest('button');if
     clearTimeout(saveT);saveT=null;const path=draftPath;jsaOpen=null;draft=null;act(()=>drop(path),'JSA deleted');renderSafety()}
 });
 $('safetyNote').addEventListener('click',e=>{if(e.target.closest('[data-gosafety]'))location.hash='#safety'});
+
+/* ---- safety: toolbox talks ---- */
+const LIB=[
+ {t:'Working at height',p:['Any work where you could fall and get hurt counts — not just over 2 m','Edge protection or guardrails first; harness only when that is not possible','Check your harness and lanyard before every use; clip on before you step out','Secure tools and materials so nothing falls on people below','Keep exclusion zones under overhead work'],q:['Where on this site could someone fall today?','Who knows how to do a harness check?']},
+ {t:'Ladder safety',p:['Use ladders for short, light jobs only — use a platform for longer work','Industrial rated, inspected before use, no damaged feet or rungs','Set at 1 out for every 4 up, secured top and bottom','Keep 3 points of contact; never stand on the top two rungs','Don’t carry heavy loads up a ladder'],q:['When should we use a platform ladder or scaffold instead?','Any ladders on site that need tagging out?']},
+ {t:'Scaffolding',p:['Only competent people erect or alter scaffold','Check the scaffold tag before use each day','Don’t remove ties, planks or guardrails — report missing ones','Don’t overload platforms with materials','Keep the base clear and stable'],q:['Who checks the scaffold tag on our job?','What do you do if a guardrail is missing?']},
+ {t:'Manual handling',p:['Plan the lift: weight, route, where it’s going','Use trolleys, lifting aids or plant where you can','Team lift anything heavy or awkward','Keep the load close, bend the knees, don’t twist','Rotate tasks and take micro-breaks on repetitive work'],q:['What’s the heaviest thing we lift on this job?','What lifting aids do we have on site?']},
+ {t:'Power tool safety',p:['Inspect tools and leads before use; tag out anything damaged','Keep guards on — never pin them back','Use eye and hearing protection','Unplug or remove the battery before changing blades or bits','Only use tools you’ve been trained on'],q:['Which tool on site worries you most?','When were our leads last tested and tagged?']},
+ {t:'Electrical safety',p:['Assume every cable is live until tested','Use RCD protection on all portable tools','Keep leads off the ground and out of water','Only licensed electricians do electrical work','Know where overhead and underground services are'],q:['Where are the switchboard and RCDs on this site?','Any damaged leads seen this week?']},
+ {t:'Silica dust',p:['Cutting, grinding or drilling concrete, brick, stone and tiles makes silica dust','Silica dust causes permanent lung disease','Use wet cutting or on-tool extraction every time','Wear a fitted P2 respirator; be clean-shaven for a good seal','Clean up with an H-class vacuum or wet methods — never dry sweep or blow'],q:['Which tasks this week will create dust?','Is everyone’s respirator fitted and in good shape?']},
+ {t:'Heat stress & sun',p:['Drink water regularly — don’t wait until you’re thirsty','Take breaks in the shade and do heavy work early','Wear sunscreen, a brim or neck flap, and long sleeves','Know the signs: headache, dizziness, cramps, confusion','Look out for your mates and speak up'],q:['Where’s the shade and water on site?','What would you do if someone collapsed in the heat?']},
+ {t:'Slips, trips & housekeeping',p:['Most injuries on site are slips and trips','Keep walkways and stairs clear of offcuts, leads and gear','Clean as you go; bins emptied regularly','Report and fix poor lighting and wet or uneven ground','Store materials neatly and stable'],q:['What’s the worst trip hazard on site right now?','Who is responsible for cleaning up?']},
+ {t:'PPE',p:['PPE is the last line of defence, not the first','Hard hat, hi-vis and boots are the minimum on site','Eye, hearing and hand protection for the task','Check PPE is in good condition and fits','Replace damaged or worn PPE — ask for it'],q:['Does anyone need new PPE?','Which tasks this week need extra PPE?']},
+ {t:'Mobile plant & traffic',p:['Stay out of the swing and travel path of plant','Make eye contact with the operator before approaching','Use spotters when reversing or working near people','Keep to marked walkways and exclusion zones','Only trained and licensed operators use plant'],q:['Where are the plant exclusion zones today?','Who is the spotter for deliveries?']},
+ {t:'Excavations & trenches',p:['Locate and mark underground services before digging','Never enter an unsupported trench deeper than 1.5 m','Use shoring, benching or battering','Keep spoil and plant back from the edge','Barriers and covers to stop people and things falling in'],q:['Have services been located for this dig?','How do we safely get in and out of the trench?']},
+ {t:'Hazardous chemicals',p:['Read the label and SDS before using any chemical','Use the right PPE listed on the SDS','Store chemicals in labelled containers, never drink bottles','Good ventilation for solvents, glues and paints','Know where the spill kit and eyewash are'],q:['What chemicals are we using this week?','Where are the SDSs kept?']},
+ {t:'Fire & hot work',p:['Hot work = welding, grinding, cutting, torching','Get a hot work permit where required','Clear combustibles from the area or cover them','Have an extinguisher at hand and know how to use it','Fire watch during and after the work'],q:['Where are the extinguishers on site?','Any hot work planned this week?']},
+ {t:'Noise & hearing',p:['Hearing damage is permanent and builds up over time','If you have to shout at 1 m, it’s too loud','Wear earplugs or muffs around loud tools and plant','Fit earplugs properly — roll, pull, hold','Limit time near noisy work'],q:['Which tools on site are loudest?','Does everyone have hearing protection?']},
+ {t:'Mental health & fatigue',p:['Construction has high rates of stress and suicide — it’s OK to not be OK','Fatigue causes mistakes: get rest, watch long hours','Check in on your mates; ask “are you OK?” and listen','Know where to get help: support lines and your supervisor','Drugs and alcohol and site work don’t mix'],q:['How are we going with hours and fatigue?','Who can you talk to if things get tough?']},
+ {t:'Emergency procedures',p:['Know the muster point and the site evacuation signal','Know who the first aiders are and where the kit is','Know the site address for calling an ambulance','Report every incident and near miss','Keep emergency access and exits clear'],q:['Where is our muster point?','What’s the site address if you had to call for help?']},
+ {t:'Near misses & reporting',p:['A near miss is a free lesson — report it','Report hazards, incidents and injuries straight away','No blame for speaking up','Fixes are shared at the next toolbox talk','Stop work if something is unsafe'],q:['Any near misses this week?','What stops people reporting?']}];
+const libOf=t=>LIB.find(x=>x.t===t);
+const thisWeekKey=()=>dkey(weekOf(dkey(new Date())));
+const talkWeek=t=>dkey(weekOf(t.date||dkey(new Date(t.created||Date.now()))));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const tFocused=()=>{const a=document.activeElement;return!!(a&&a.closest&&a.closest('#talkEd'))};
+function onTalks(){
+  if(talkOpen){const d=talks.find(x=>x.id===talkOpen);if(d&&talkOpen===newTalk)newTalk=null;if(!d){if(talkOpen!==newTalk)closeTalk(true)}else if(!tSaveT&&!tFocused()){const{id,...b}=d;tdraft=clone(b)}}
+  renderSafety();renderBoard();renderWeek()}
+function openTalk(id){const d=talks.find(x=>x.id===id);if(!d)return;talkOpen=id;const{id:_,...b}=d;tdraft=clone(b);renderSafety();scrollTo(0,0)}
+function closeTalk(silent){if(tSaveT){clearTimeout(tSaveT);tSaveT=null;tFlush()}talkOpen=null;tdraft=null;if(!silent)renderSafety()}
+function tQueue(){if(readOnly)return;clearTimeout(tSaveT);const el=$('talkSaved');if(el)el.textContent='Saving…';tSaveT=setTimeout(()=>{tSaveT=null;tFlush()},700)}
+function tFlush(){if(!tdraft||readOnly||!talkOpen)return;const d=clone({...tdraft,updated:Date.now()}),path='talks/'+talkOpen;
+  tChain=tChain.then(()=>S.set(path,d)).then(()=>{const el=$('talkSaved');if(el&&!tSaveT)el.textContent='All changes saved'}).catch(e=>{if(e&&e.code==='invalid_argument'){readOnly=true;renderAll()}note('Couldn’t save the toolbox talk — check your signal and try again.')})}
+function renderTalks(){
+  const dis=readOnly?' disabled':'';
+  $('talkEdWrap').hidden=!talkOpen;
+  if(!$('talkLib').children.length)$('talkLib').innerHTML=LIB.map(x=>'<option value="'+esc(x.t)+'">').join('');
+  if(!talkOpen){
+    const a=document.activeElement;if(a&&a.closest&&a.closest('#talkHome'))return;
+    const wk=thisWeekKey(),byDate=[...talks].sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.created||0)-(x.created||0));
+    const cur=byDate.filter(t=>talkWeek(t)===wk),past=byDate.filter(t=>talkWeek(t)!==wk),done=cur.some(t=>t.done);
+    const recent=new Set(byDate.slice(0,LIB.length-2).map(t=>t.topic)),sug=LIB.find(x=>!recent.has(x.t))||LIB[0];
+    const card=t=>'<div class="jcard" style="--jc:var(--acc)"><div class="row" style="justify-content:space-between"><div class="nm">'+esc(t.topic||'Toolbox talk')+'</div><span class="badge '+(t.done?'ok':'draft')+'">'+(t.done?'Done':'Not finished')+'</span></div><div class="mute small">'+esc(wkFmt(t.date,{weekday:'long',day:'numeric',month:'short'}))+(t.presenter?' · by '+esc(t.presenter):'')+' · '+Object.keys(t.signs||{}).length+' attended</div><button class="'+(t.done?'':'pri')+'" data-ot="'+esc(t.id)+'">'+(t.done?'View / sign on':'Continue')+'</button></div>';
+    $('talkHome').innerHTML='<div class="row" style="justify-content:space-between"><h2 style="margin:0">Toolbox talk</h2><span class="badge '+(done?'ok':'draft')+'">'+(done?'Done this week':'Not done this week')+'</span></div>'
+      +'<p class="mute" style="margin:4px 0 12px">Once a week, run a short talk with the whole crew: pick a topic, go through the key points, note anything they raise, and get everyone signed on.</p>'
+      +(cur.length?'<div class="jsalist">'+cur.map(card).join('')+'</div>':'')
+      +'<form id="talkNew" class="row" style="align-items:end"><label style="flex:2 1 220px">'+(cur.length?'Another talk this week':'Topic')+'<select id="talkTopic"'+dis+'>'+LIB.map(x=>'<option value="'+esc(x.t)+'"'+(x===sug?' selected':'')+'>'+esc(x.t)+(x===sug?' — suggested':recent.has(x.t)?' — done recently':'')+'</option>').join('')+'<option value="">Your own topic…</option></select></label><button class="pri" style="flex:1 1 160px"'+dis+'>Start toolbox talk</button></form>'
+      +(past.length?'<details style="margin-top:12px"><summary>Past talks ('+past.length+')</summary><ul class="hist">'+past.slice(0,30).map(t=>'<li><span><strong>'+esc(t.topic||'Toolbox talk')+'</strong><br><span class="mute small">'+esc(wkFmt(t.date,{day:'numeric',month:'short',year:'numeric'}))+' · '+Object.keys(t.signs||{}).length+' attended'+(t.done?'':' · not finished')+'</span></span><button class="ghost" data-ot="'+esc(t.id)+'">Open</button></li>').join('')+'</ul></details>':'');
+    return}
+  if(!tdraft)return;
+  const d=tdraft,lib=libOf(d.topic);
+  const wkSegsMen=new Set(Object.values(wkData||{}).flat().map(x=>x.crew));
+  const signsEl=()=>crew.map(c=>c.id).sort((a,b)=>(!!(openSeg(b)||wkSegsMen.has(b)))-(!!(openSeg(a)||wkSegsMen.has(a)))).map(id=>{const t=(d.signs||{})[id];
+    return '<div class="sign'+(t?' done':'')+'"><div><strong>'+esc(crewName(id))+'</strong>'+(t?'<div class="t">✓ Attended '+esc(new Date(t).toLocaleDateString([],{weekday:'short'}))+' '+fT(t)+'</div>':'<div class="mute small">Not signed yet</div>')+'</div>'+(t?'<button class="ghost" data-tus="'+esc(id)+'"'+dis+'>Undo</button>':'<button class="pri" data-tsg="'+esc(id)+'"'+dis+'>Sign on</button>')+'</div>'}).join('')||'<p class="mute">Add your crew on the Crew tab.</p>';
+  if(tFocused()&&$('talkSigns')){$('talkSigns').innerHTML=signsEl();return}
+  $('talkEdWrap').innerHTML='<div class="ed" id="talkEd">'
+    +'<div class="row" style="justify-content:space-between"><button class="link" data-tclose>‹ Safety</button><span class="badge '+(d.done?'ok':'draft')+'">'+(d.done?'Done':'Not finished')+'</span></div>'
+    +'<div><h2 style="margin:0">Toolbox talk</h2><div class="mute">Week of '+esc(wkFmt(talkWeek(d),{day:'numeric',month:'long',year:'numeric'}))+'</div></div>'
+    +'<div class="panel"><h3>The talk</h3><div class="g2"><label>Topic<input data-tk="topic" list="talkLib" value="'+sv(d.topic)+'" maxlength="80" placeholder="Pick or type a topic"'+dis+'></label><label>Date<input type="date" data-tk="date" value="'+sv(d.date)+'"'+dis+'></label><label>Run by<input data-tk="presenter" value="'+sv(d.presenter)+'" maxlength="60"'+dis+'></label><label>Site<select data-tk="job"'+dis+'><option value="">All sites / whole crew</option>'+jobOpts(d.job)+'</select></label></div></div>'
+    +'<div class="panel"><h3>Key points to cover</h3><label>One point per line<textarea data-tk="points" maxlength="2000" style="min-height:150px"'+dis+'>'+sv(d.points)+'</textarea></label>'
+    +(lib?'<p class="small mute" style="margin:12px 0 0;font-weight:600">Questions to ask the crew</p><ul class="qs">'+lib.q.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul>':'')+'</div>'
+    +'<div class="panel"><h3>From the crew</h3><div class="g2"><label>Issues or concerns raised<textarea data-tk="issues" maxlength="1000" placeholder="Anything the crew brought up"'+dis+'>'+sv(d.issues)+'</textarea></label><label>Actions — what, who, by when<textarea data-tk="actions" maxlength="1000" placeholder="e.g. Replace damaged lead — Dave — Friday"'+dis+'>'+sv(d.actions)+'</textarea></label></div></div>'
+    +'<div class="panel"><h3>Attendance</h3><p class="small mute" style="margin:-4px 0 10px">Tap Sign on for each man who attended.</p><div class="signs" id="talkSigns">'+signsEl()+'</div></div>'
+    +'<div class="sticky-bar"><span class="mute small" id="talkSaved">'+(readOnly?'View only':'All changes saved')+'</span><div class="row"><button data-tcopy>Copy</button><button class="ghost" data-tdel'+dis+'>Delete</button>'+(d.done?'<button data-treopen'+dis+'>Reopen</button>':'<button class="pri" data-tdone'+dis+'>Mark done</button>')+'</div></div>'
+    +'</div>';
+}
+function talkText(d){const out=['TOOLBOX TALK — '+(d.topic||'—'),wkFmt(d.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(d.done?' · DONE':' · NOT FINISHED'),'','Run by: '+(d.presenter||'—'),'Site: '+(d.job?jName(d.job):'All sites'),'','KEY POINTS'];
+  for(const l of (d.points||'').split('\n').map(x=>x.trim()).filter(Boolean))out.push('  • '+l);
+  out.push('','ISSUES RAISED',(d.issues||'').trim()?'  '+d.issues.trim().replace(/\n/g,'\n  '):'  None','','ACTIONS',(d.actions||'').trim()?'  '+d.actions.trim().replace(/\n/g,'\n  '):'  None','','ATTENDANCE');
+  const sg=Object.entries(d.signs||{}).sort((a,b)=>a[1]-b[1]);if(!sg.length)out.push('  Nobody yet');for(const[id,t]of sg)out.push('  '+crewName(id)+' — '+fT(t));
+  return out.join('\n')}
+$('talkHome').addEventListener('submit',e=>{e.preventDefault();if(e.target.id!=='talkNew'||readOnly)return;const topic=$('talkTopic').value,lib=libOf(topic);
+  const last=[...talks].sort((a,b)=>(b.created||0)-(a.created||0))[0];
+  const body={topic,points:lib?lib.p.join('\n'):'',date:dkey(new Date()),presenter:last?.presenter||'',job:'',issues:'',actions:'',signs:{},done:false,created:Date.now()};
+  const id=nid();newTalk=id;talkOpen=id;tdraft=clone(body);renderSafety();scrollTo(0,0);act(()=>put('talks/'+id,body),'Toolbox talk started');
+  if(!topic)setTimeout(()=>document.querySelector('#talkEd input[data-tk=topic]')?.focus(),50)});
+$('talkHome').addEventListener('click',e=>{const b=e.target.closest('[data-ot]');if(b)openTalk(b.dataset.ot)});
+$('talkHome').addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!(a&&a.closest&&a.closest('#talkHome')))renderTalks()},0));
+$('talkEdWrap').addEventListener('input',e=>{const t=e.target;if(!tdraft||!t.dataset.tk)return;tdraft[t.dataset.tk]=t.value;tQueue()});
+$('talkEdWrap').addEventListener('change',e=>{const t=e.target;if(!tdraft||t.dataset.tk!=='topic')return;const nl=libOf(t.value);if(!nl)return;
+  const old=(tdraft.points||'').trim(),wasLib=!old||LIB.some(x=>x.p.join('\n')===old);
+  if(wasLib){tdraft.points=nl.p.join('\n');tFlush();renderTalks()}else toast('Kept your key points — clear them to load the '+nl.t+' points',false)});
+$('talkEdWrap').addEventListener('focusout',()=>setTimeout(()=>{if(!tFocused())renderTalks()},0));
+$('talkEdWrap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!tdraft)return;const d=tdraft;
+  if(b.dataset.tclose!=null){closeTalk();return}
+  if(b.dataset.tcopy!=null){const t=talkText(d),box=$('jsaBox');box.textContent=t;navigator.clipboard.writeText(t).then(()=>{box.hidden=true;toast('Toolbox talk copied',false)},()=>{box.hidden=false;const r=document.createRange();r.selectNodeContents(box);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast('Press and hold the text below to copy it',false)});return}
+  if(readOnly)return;
+  const write=msg=>{clearTimeout(tSaveT);tSaveT=null;const body=clone(d),id=talkOpen;act(()=>put('talks/'+id,body),msg);renderTalks()};
+  if(b.dataset.tsg){d.signs=d.signs||{};d.signs[b.dataset.tsg]=Date.now();write(crewName(b.dataset.tsg)+' signed on');return}
+  if(b.dataset.tus){delete d.signs[b.dataset.tus];write('Sign-on removed for '+crewName(b.dataset.tus));return}
+  if(b.dataset.tdone!=null){const miss=[];if(!(d.topic||'').trim())miss.push('a topic');if(!(d.presenter||'').trim())miss.push('who ran it');if(!Object.keys(d.signs||{}).length)miss.push('at least one man signed on');
+    if(miss.length){toast('Add '+miss.join(', ')+' first',false);return}d.done=true;d.doneAt=Date.now();write('Toolbox talk done for this week');return}
+  if(b.dataset.treopen!=null){d.done=false;write('Toolbox talk reopened');return}
+  if(b.dataset.tdel!=null){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete'}},3000);return}
+    clearTimeout(tSaveT);tSaveT=null;const id=talkOpen;talkOpen=null;tdraft=null;act(()=>drop('talks/'+id),'Toolbox talk deleted');renderSafety()}
+});
 
 function renderAll(){renderPay();renderBoard();renderReport();renderLists();renderWeek();renderSafety()}
 
@@ -727,6 +838,7 @@ function start(store,msg,local){S=store;note(msg);$('datePick').value=view;if(lo
   S.sub('pay',l=>{const d=l.find(x=>x.id==='settings');payExists=!!d;if(d){const{id,...r}=d;pay={...PAYDEF,...r,rates:{...(r.rates||{})}};canPay=true}else{pay={...PAYDEF};canPay=local||canEdit===true}renderAll()});
   S.sub('crew',l=>{crew=l.sort((a,b)=>(a.order||0)-(b.order||0)||(a.id<b.id?-1:1));ready=true;renderAll()});
   S.sub('jsaTpl',l=>{tpls=l});
+  S.sub('talks',l=>{talks=l;onTalks()});
   S.sub('jobs',l=>{jobs=l.sort((a,b)=>(a.order||0)-(b.order||0)||(a.id<b.id?-1:1));renderAll()});
   subDay();renderAll();if(location.hash==='#week')subWeek()}
 route();renderReport();
