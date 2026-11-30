@@ -121,7 +121,38 @@ table.wk .link{min-height:32px;font-weight:600;color:var(--ink);text-decoration:
 .days div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;gap:4px}
 .days i{display:block;width:70%;max-width:46px;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
 .days .z i{background:var(--line)}
-@media(max-width:700px){.tabs a{font-size:12px}}
+@media(max-width:700px){.tabs a{font-size:12px}.tabs .lg{display:none}}
+@media(min-width:701px){.tabs .sm{display:none}}
+.jsalist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-bottom:16px}
+.jcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;border-left:10px solid var(--jc)}
+.jcard .nm{font-size:22px}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:14px;font-weight:700}
+.badge.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));color:var(--ok)}
+.badge.draft{background:light-dark(#fff3e8,#2b1c10);color:light-dark(#9a3d00,#ffb47a)}
+.ed{display:grid;gap:14px}
+.ed h3{margin:0 0 8px;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.ed input,.ed select{width:100%}
+.ed textarea{min-height:80px;font-size:16px;field-sizing:content;max-height:260px}
+.tog{display:flex;flex-wrap:wrap;gap:8px}
+.tog button{min-height:44px;font-weight:600}
+.tog button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tog button[aria-pressed=true]::before{content:"✓ "}
+.step{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.step .sh{display:flex;gap:8px;align-items:center}.step .sh strong{white-space:nowrap}
+.step .sh input{flex:1}
+.risk{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.risk button{border:0;border-radius:0;min-height:40px;padding:0 10px;background:transparent;font-size:14px}
+.risk button[aria-pressed=true][data-r=L]{background:#2a9d4b;color:#fff}.risk button[aria-pressed=true][data-r=M]{background:#d9a400;color:#1a1400}.risk button[aria-pressed=true][data-r=H]{background:#d63b3b;color:#fff}
+.chipbtn{min-height:40px;font-size:14px;border-radius:99px;padding:0 12px;background:var(--plane);border-color:transparent}
+.signs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
+.sign{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.sign.done{border-color:var(--ok)}
+.sign .t{color:var(--ok);font-weight:600;font-size:14px}
+.sticky-bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;z-index:5}
+@media(max-width:700px){.sticky-bar{bottom:calc(64px + env(safe-area-inset-bottom))}}
+.safetynote{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:light-dark(#fff3e8,#2b1c10);margin-bottom:14px;font-weight:600}
+.safetynote:empty{display:none}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px);font-weight:600}
 .toast button{background:transparent;color:var(--acc);border:0;min-height:44px}
 .toast[hidden]{display:none}
@@ -149,14 +180,16 @@ table.wk .link{min-height:32px;font-weight:600;color:var(--ink);text-decoration:
     <a href="#board" data-v="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Board</a>
     <a href="#report" data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Report</a>
     <a href="#week" data-v="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>Week</a>
-    <a href="#times" data-v="times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Fix times</a>
-    <a href="#setup" data-v="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M17 7v6M14 10h6"/></svg>Crew &amp; jobs</a>
+    <a href="#safety" data-v="safety"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Safety</a>
+    <a href="#times" data-v="times"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="lg">Fix times</span><span class="sm">Times</span></a>
+    <a href="#setup" data-v="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M17 7v6M14 10h6"/></svg><span class="lg">Crew &amp; jobs</span><span class="sm">Crew</span></a>
   </nav>
 </header>
 
 <main>
 <section class="view band" id="v-board"><div class="wrap">
   <div id="pastBoard"></div>
+  <div class="safetynote" id="safetyNote"></div>
   <div class="sumbar"><div class="chips" id="chips"></div>
     <div class="row"><select id="allJob" aria-label="Job for everyone"></select><button id="allIn" class="pri">Everyone in</button><button id="allOut">Everyone out</button></div></div>
   <div id="board"></div>
@@ -192,6 +225,17 @@ table.wk .link{min-height:32px;font-weight:600;color:var(--ink);text-decoration:
     <div class="panel"><strong>Man-hours each day</strong><div class="days" id="wkDays"></div></div>
     <div class="panel"><strong>By job</strong><div id="wkJobs" style="margin-top:8px"></div></div>
   </div>
+</div></section>
+
+<section class="view band" id="v-safety" hidden><div class="wrap">
+  <div id="jsaHome">
+    <h2>Job safety analysis</h2>
+    <p class="mute" style="margin-top:0">One JSA per job each day. Fill it in, have each man sign on, then mark it complete. Next time, it starts from the last completed one for that job.</p>
+    <div class="jsalist" id="jsaList"></div>
+    <form id="jsaNew" class="row panel" style="align-items:end"><label style="flex:2 1 200px">Start a JSA for<select id="jsaJob"></select></label><button class="pri" style="flex:1 1 140px">Start JSA</button></form>
+  </div>
+  <div id="jsaEdWrap" hidden></div>
+  <pre id="jsaBox" hidden aria-label="JSA text"></pre>
 </div></section>
 
 <section class="view band" id="v-times" hidden><div class="wrap">
@@ -247,6 +291,7 @@ const dur=ms=>{const m=Math.round(ms/6e4);return m<60?m+'m':Math.floor(m/60)+'h 
 
 const PAYDEF={cur:'$',otAfter:null,otWeek:null,weekStart:1,otMult:1.5,paidBreaks:false,rates:{}};
 let pay={...PAYDEF},payExists=false,canPay=false,canEdit=null;
+let jsas=[],tpls=[],newJsa=null,jsaOpen=null,draft=null,draftPath='',saveT=null,saveChain=Promise.resolve();
 let S=null,readOnly=false,crew=[],jobs=[],segs=[],logs=[],view=dkey(new Date()),unsubDay=[],ready=false;
 const sel={},openTask={};
 
@@ -270,7 +315,7 @@ function note(t){$('banner').textContent=t}
 let txn=null,lastTxn=null,toastT;
 function cur(p){const s=p.split('/');const id=s[s.length-1];
   if(s[0]==='pay')return payExists?JSON.parse(JSON.stringify(pay)):null;
-  const arr=s[0]==='crew'?crew:s[0]==='jobs'?jobs:s[2]==='segs'?segs:logs;const f=arr.find(x=>x.id===id);if(!f)return null;const{id:_,...d}=f;return d}
+  const arr=s[0]==='crew'?crew:s[0]==='jobs'?jobs:s[0]==='jsaTpl'?tpls:s[2]==='segs'?segs:s[2]==='jsa'?jsas:logs;const f=arr.find(x=>x.id===id);if(!f)return null;const{id:_,...d}=f;return d}
 async function put(p,d){if(txn&&!txn.some(o=>o.p===p))txn.push({p,before:cur(p)});await S.set(p,d)}
 async function drop(p){if(txn&&!txn.some(o=>o.p===p))txn.push({p,before:cur(p)});await S.del(p)}
 async function act(fn,msg){
@@ -286,8 +331,8 @@ function toast(m,undo){$('toastMsg').textContent=m;$('undoBtn').hidden=!undo;$('
 $('undoBtn').onclick=async()=>{const t=lastTxn;lastTxn=null;$('toast').hidden=true;if(!t)return;
   try{for(const o of t.reverse())o.before?await S.set(o.p,o.before):await S.del(o.p);toast('Undone',false)}catch(e){note('Couldn’t undo — fix it on the Fix times tab.')}};
 
-function subDay(){unsubDay.forEach(u=>u());segs=[];logs=[];
-  unsubDay=[S.sub('days/'+view+'/segs',l=>{segs=l;renderAll()}),S.sub('days/'+view+'/log',l=>{logs=l;renderReport()})]}
+function subDay(){unsubDay.forEach(u=>u());segs=[];logs=[];jsas=[];closeJsa(true);
+  unsubDay=[S.sub('days/'+view+'/segs',l=>{segs=l;renderAll()}),S.sub('days/'+view+'/log',l=>{logs=l;renderReport()}),S.sub('days/'+view+'/jsa',l=>{jsas=l;onJsas()})]}
 
 /* ---- derived ---- */
 const jobById=id=>jobs.find(j=>j.id===id);
@@ -319,7 +364,7 @@ async function setStatus(id,kind){
 }
 
 /* ---- tabs ---- */
-const VIEWS=['board','report','week','times','setup'];
+const VIEWS=['board','report','week','safety','times','setup'];
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='board';
   for(const x of VIEWS)$('v-'+x).hidden=x!==v;
   if(v==='week'){subWeek();renderWeek()}
@@ -340,6 +385,8 @@ function renderBoard(){
     return;
   }
   $('allIn').parentElement.hidden=false;
+  {const act_=activeJobs(),miss=act_.filter(j=>!jsas.some(x=>x.job===j&&x.done));
+   $('safetyNote').innerHTML=isToday()&&miss.length?'<span>⚠ No completed JSA yet for '+esc(miss.map(jName).join(', '))+'</span><button class="pri" data-gosafety>Open Safety</button>':'';}
   const st=crew.map(c=>openSeg(c.id)?.kind||'off');
   const nW=st.filter(x=>x==='work').length,nB=st.filter(x=>x==='break').length,nO=st.length-nW-nB;
   $('chips').innerHTML='<span class="chip">'+nW+' working</span><span class="chip">'+nB+' on break</span><span class="chip">'+nO+' not in</span>'+(canPay?'<span class="chip" id="labChip">'+money(report().cost.tot,0)+' labour</span>':'');
@@ -421,6 +468,7 @@ function reportText(){
   out.push('','BY MAN');
   for(const r of R.rows)out.push('  '+r.c.name+(r.c.role?' ('+r.c.role+')':'')+' — '+fT(r.first)+' to '+(r.o?'still working':fT(r.last))+', '+h1(r.t.wk)+' h worked, '+h1(r.t.bk)+' h break'+(ic&&r.k.rate?', '+money(r.k.tot)+(r.k.otMs?' incl. '+h1(r.k.otMs)+' h OT':''):'')+' — '+r.js.map(jName).join(', ')+(r.tasks.length?' ['+r.tasks.join(', ')+']':''));
   const n=logs.filter(l=>!l.auto).sort((x,y)=>x.t-y.t);
+  if(jsas.length){out.push('','SAFETY (JSA)');for(const j of jsas)out.push('  '+jName(j.job)+' — '+(j.done?'complete':'not complete')+', '+Object.keys(j.signs||{}).length+' signed on')}
   if(n.length){out.push('','NOTES');for(const l of n)out.push('  '+fT(l.t)+' '+l.text)}
   return out.join('\n');
 }
@@ -494,7 +542,116 @@ $('wkCopy').onclick=async()=>{const t=weekText(),box=$('wkBox');box.textContent=
   try{await navigator.clipboard.writeText(t);box.hidden=true;toast('Weekly report copied',false)}
   catch(e){box.hidden=false;const r=document.createRange();r.selectNodeContents(box);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast('Press and hold the text below to copy it',false)}};
 
-function renderAll(){renderPay();renderBoard();renderReport();renderLists();renderWeek()}
+/* ---- safety: JSA ---- */
+const PPE=['Hard hat','Hi-vis','Safety boots','Eye protection','Hearing protection','Gloves','Dust mask / respirator','Harness','Sun protection'];
+const PERMITS=['Working at height','Hot work','Confined space','Excavation','Electrical isolation','Roof work'];
+const HZ=[['Working at height','Falls from height, falling objects','Edge protection or guardrails, harness clipped on, tool lanyards, exclusion zone below'],
+ ['Ladders','Falling, ladder slipping','Industrial-rated ladder, set at 1:4, secured top and bottom, 3 points of contact'],
+ ['Power tools','Cuts, kickback, flying debris, electric shock','Guards in place, leads tagged and tested, eye protection, trained users only'],
+ ['Manual handling','Strains, back injury','Team lift over 20 kg, trolleys or lifting aids, clear route, rotate tasks'],
+ ['Electrical','Shock, burns','Isolate and lock out, test before touch, licensed electrician only'],
+ ['Mobile plant & traffic','Struck by vehicle or plant','Spotter, exclusion zones, hi-vis, traffic management plan'],
+ ['Excavation','Collapse, falling in, hitting services','Locate services first, shoring or benching, barriers, nobody in unsupported trench'],
+ ['Dust & silica','Breathing in dust','Wet cutting or extraction, P2 respirator, vacuum not broom'],
+ ['Noise','Hearing damage','Hearing protection near loud tools, limit exposure time'],
+ ['Heat & weather','Heat stress, sunburn, wet or windy conditions','Water and shade, regular breaks, sun protection, stop work in high wind or lightning'],
+ ['Hot work','Fire, burns','Hot work permit, clear combustibles, extinguisher on hand, fire watch after'],
+ ['Slips & trips','Falls on the same level','Keep walkways clear, manage leads and offcuts, good lighting']];
+const blankJsa=job=>{const t=tpls.find(x=>x.id===job),any=[...tpls].sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  const base=t?JSON.parse(JSON.stringify(t)):{location:'',desc:'',super:'',ppe:['Hard hat','Hi-vis','Safety boots'],permits:[],steps:[{s:'',h:'',c:'',r:'M'}],em:any?{...any.em}:{muster:'',hospital:'',firstAid:'',phone:''}};
+  delete base.id;delete base.t;return{...base,job,signs:{},done:false,created:Date.now(),fromTpl:!!t}};
+const jsaPath=id=>'days/'+view+'/jsa/'+id;
+const edFocused=()=>{const a=document.activeElement;return!!(a&&a.closest&&a.closest('#jsaEd'))};
+function onJsas(){
+  if(jsaOpen){const d=jsas.find(x=>x.id===jsaOpen);if(d&&jsaOpen===newJsa)newJsa=null;if(!d){if(jsaOpen!==newJsa)closeJsa(true)}else if(!saveT&&!edFocused()){const{id,...b}=d;draft=JSON.parse(JSON.stringify(b))}}
+  renderSafety();renderBoard()}
+function openJsa(id){const d=jsas.find(x=>x.id===id);if(!d)return;jsaOpen=id;draftPath=jsaPath(id);const{id:_,...b}=d;draft=JSON.parse(JSON.stringify(b));renderSafety();scrollTo(0,0)}
+function closeJsa(silent){if(saveT){clearTimeout(saveT);saveT=null;flush()}jsaOpen=null;draft=null;if(!silent)renderSafety()}
+function queueSave(){if(readOnly)return;clearTimeout(saveT);const el=$('jsaSaved');if(el)el.textContent='Saving…';saveT=setTimeout(()=>{saveT=null;flush()},700)}
+function flush(){if(!draft||readOnly)return;const d=JSON.parse(JSON.stringify({...draft,updated:Date.now()})),path=draftPath;
+  saveChain=saveChain.then(()=>S.set(path,d)).then(()=>{const el=$('jsaSaved');if(el&&!saveT)el.textContent='All changes saved'}).catch(e=>{if(e&&e.code==='invalid_argument'){readOnly=true;renderAll()}note('Couldn’t save the JSA — check your signal and try again.')})}
+const sv=v=>esc(v||'');
+function renderSafety(){
+  if(!$('v-safety'))return;
+  const live=!readOnly,dis=live?'':' disabled',active=activeJobs();
+  $('jsaHome').hidden=!!jsaOpen;$('jsaEdWrap').hidden=!jsaOpen;
+  if(!jsaOpen){
+    $('jsaList').innerHTML=jsas.length?[...jsas].sort((a,b)=>(a.created||0)-(b.created||0)).map(j=>{const n=Object.keys(j.signs||{}).length,men=crew.filter(c=>openSeg(c.id)||mySegs(c.id).length).length;
+      return '<div class="jcard" style="--jc:'+jColor(j.job)+'"><div class="row" style="justify-content:space-between"><div class="nm">'+esc(jName(j.job))+'</div><span class="badge '+(j.done?'ok':'draft')+'">'+(j.done?'Complete':'Not finished')+'</span></div>'
+        +'<div class="mute small">'+(j.super?'Supervisor: '+esc(j.super)+' · ':'')+(j.steps||[]).filter(x=>x.s||x.h).length+' steps · '+n+' signed on'+(men?' of '+men+' in today':'')+'</div>'
+        +'<button class="'+(j.done?'':'pri')+'" data-oj="'+esc(j.id)+'">'+(j.done?'View / sign on':'Continue')+'</button></div>'}).join('')
+      :'<div class="empty"><strong>No JSA yet '+(isToday()?'today':'for this day')+'.</strong><div class="mute">'+(active.length?'Men are working on '+esc(active.map(jName).join(', '))+' — start one below.':'Pick a job below to start one.')+'</div></div>';
+    const have=new Set(jsas.map(j=>j.job)),opts=[...jobs].sort((a,b)=>(have.has(a.id)-have.has(b.id))||(active.includes(b.id)-active.includes(a.id)));
+    $('jsaJob').innerHTML=opts.map(j=>'<option value="'+esc(j.id)+'">'+esc(j.name)+(have.has(j.id)?' (already has one)':'')+'</option>').join('')||'<option value="">Add a job first</option>';
+    $('jsaNew').querySelector('button').disabled=!jobs.length||readOnly;
+    return}
+  if(!draft)return;
+  const signsEl=()=>{const ids=crew.map(c=>c.id).sort((a,b)=>(!!(openSeg(b)||mySegs(b).length))-(!!(openSeg(a)||mySegs(a).length)));
+    return ids.map(id=>{const t=(draft.signs||{})[id];return '<div class="sign'+(t?' done':'')+'"><div><strong>'+esc(crewName(id))+'</strong>'+(t?'<div class="t">✓ Signed '+fT(t)+'</div>':'<div class="mute small">'+(openSeg(id)||mySegs(id).length?'On site today':'Not in today')+'</div>')+'</div>'+(t?'<button class="ghost" data-us="'+esc(id)+'"'+dis+'>Undo</button>':'<button class="pri" data-sg="'+esc(id)+'"'+dis+'>Sign on</button>')+'</div>'}).join('')||'<p class="mute">Add your crew on the Crew tab.</p>'};
+  if(edFocused()&&$('jsaSigns')){$('jsaSigns').innerHTML=signsEl();return}
+  const d=draft,em=d.em||{};
+  const stepHtml=(d.steps||[]).map((st,i)=>'<div class="step"><div class="sh"><strong>'+(i+1)+'.</strong><input data-si="'+i+'" data-sf="s" value="'+sv(st.s)+'" placeholder="Task step — e.g. Stand wall frames" maxlength="120" aria-label="Step '+(i+1)+'"'+dis+'><button class="ghost" data-rs="'+i+'" aria-label="Remove step '+(i+1)+'"'+dis+'>Remove</button></div>'
+    +'<div class="g2"><label>Hazards<textarea data-si="'+i+'" data-sf="h" maxlength="400" placeholder="What could hurt someone?"'+dis+'>'+sv(st.h)+'</textarea></label><label>Controls<textarea data-si="'+i+'" data-sf="c" maxlength="400" placeholder="What we’ll do about it"'+dis+'>'+sv(st.c)+'</textarea></label></div>'
+    +'<div class="row"><span class="small mute" style="font-weight:600">Risk after controls</span><div class="risk" role="group" aria-label="Risk">'+['L','M','H'].map(r=>'<button data-si="'+i+'" data-r="'+r+'" aria-pressed="'+(st.r===r)+'"'+dis+'>'+({L:'Low',M:'Medium',H:'High'}[r])+'</button>').join('')+'</div></div></div>').join('');
+  $('jsaEdWrap').innerHTML='<div class="ed" id="jsaEd">'
+    +'<div class="row" style="justify-content:space-between"><button class="link" data-close>‹ All JSAs</button><span class="badge '+(d.done?'ok':'draft')+'">'+(d.done?'Complete':'Not finished')+'</span></div>'
+    +'<div><h2 style="margin:0">JSA — '+esc(jName(d.job))+'</h2><div class="mute">'+esc(dstart(view).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+(d.fromTpl?' · started from the last JSA for this job':'')+'</div></div>'
+    +'<div class="panel"><h3>The job</h3><div class="g2"><label>Supervisor / person in charge<input data-k="super" value="'+sv(d.super)+'" maxlength="60"'+dis+'></label><label>Site address<input data-k="location" value="'+sv(d.location)+'" maxlength="120"'+dis+'></label></div>'
+    +'<label style="margin-top:10px">Work being done today<textarea data-k="desc" maxlength="500" placeholder="e.g. Frame and stand ground-floor walls"'+dis+'>'+sv(d.desc)+'</textarea></label></div>'
+    +'<div class="panel"><h3>Steps, hazards and controls</h3><div class="ed" id="jsaSteps">'+stepHtml+'</div>'
+    +'<div class="row" style="margin-top:10px"><button class="pri" data-addstep'+dis+'>+ Add a step</button></div>'
+    +'<p class="small mute" style="margin:12px 0 6px">Common hazards — tap to add with suggested controls:</p><div class="row">'+HZ.map((h,i)=>'<button class="chipbtn" data-hz="'+i+'"'+dis+'>'+esc(h[0])+'</button>').join('')+'</div></div>'
+    +'<div class="panel"><h3>PPE required</h3><div class="tog">'+PPE.map(x=>'<button data-ppe="'+esc(x)+'" aria-pressed="'+(d.ppe||[]).includes(x)+'"'+dis+'>'+esc(x)+'</button>').join('')+'</div>'
+    +'<h3 style="margin-top:16px">Permits needed</h3><div class="tog">'+PERMITS.map(x=>'<button data-pm="'+esc(x)+'" aria-pressed="'+(d.permits||[]).includes(x)+'"'+dis+'>'+esc(x)+'</button>').join('')+'</div><p class="small mute" style="margin:6px 0 0">Leave all off if none are needed.</p></div>'
+    +'<div class="panel"><h3>In an emergency</h3><div class="g2"><label>Muster point<input data-k="em.muster" value="'+sv(em.muster)+'" maxlength="100" placeholder="e.g. Front gate"'+dis+'></label><label>Nearest hospital<input data-k="em.hospital" value="'+sv(em.hospital)+'" maxlength="100"'+dis+'></label><label>First aider<input data-k="em.firstAid" value="'+sv(em.firstAid)+'" maxlength="60"'+dis+'></label><label>Emergency contact number<input data-k="em.phone" value="'+sv(em.phone)+'" maxlength="40" inputmode="tel"'+dis+'></label></div></div>'
+    +'<div class="panel"><h3>Crew sign-on</h3><p class="small mute" style="margin:-4px 0 10px">Each man reads the JSA, then taps Sign on to confirm he understands it.</p><div class="signs" id="jsaSigns">'+signsEl()+'</div></div>'
+    +'<div class="sticky-bar"><span class="mute small" id="jsaSaved">'+(readOnly?'View only':'All changes saved')+'</span><div class="row">'
+    +'<button data-copyjsa>Copy</button><button class="ghost" data-deljsa'+dis+'>Delete</button>'+(d.done?'<button data-reopen'+dis+'>Reopen</button>':'<button class="pri" data-done'+dis+'>Mark complete</button>')+'</div></div>'
+    +'</div>';
+}
+function activeJobs(){return[...new Set(segs.filter(s=>s.kind==='work').map(s=>s.job))].filter(j=>jobById(j))}
+function jsaText(d){const em=d.em||{},out=['JOB SAFETY ANALYSIS — '+jName(d.job),dstart(view).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(d.done?' · COMPLETE':' · NOT COMPLETE'),'',
+  'Supervisor: '+(d.super||'—'),'Site: '+(d.location||'—'),'Work: '+(d.desc||'—'),'','STEPS, HAZARDS AND CONTROLS'];
+  (d.steps||[]).filter(x=>x.s||x.h||x.c).forEach((x,i)=>out.push((i+1)+'. '+(x.s||'(step)')+'  [Risk: '+({L:'Low',M:'Medium',H:'High'}[x.r]||'—')+']','   Hazards: '+(x.h||'—'),'   Controls: '+(x.c||'—')));
+  out.push('','PPE: '+((d.ppe||[]).join(', ')||'None listed'),'Permits: '+((d.permits||[]).join(', ')||'None needed'),'',
+    'EMERGENCY','  Muster point: '+(em.muster||'—'),'  Nearest hospital: '+(em.hospital||'—'),'  First aider: '+(em.firstAid||'—'),'  Emergency number: '+(em.phone||'—'),'','SIGNED ON');
+  const sg=Object.entries(d.signs||{}).sort((a,b)=>a[1]-b[1]);if(!sg.length)out.push('  Nobody yet');for(const[id,t]of sg)out.push('  '+crewName(id)+' — '+fT(t));
+  return out.join('\n')}
+
+$('jsaNew').onsubmit=e=>{e.preventDefault();const job=$('jsaJob').value;if(!job)return;const ex=jsas.find(j=>j.job===job);
+  if(ex){openJsa(ex.id);return}
+  const id=nid(),body=blankJsa(job);newJsa=id;jsaOpen=id;draftPath=jsaPath(id);draft=JSON.parse(JSON.stringify(body));renderSafety();scrollTo(0,0);
+  act(()=>put(draftPath,body),'JSA started for '+jName(job))};
+$('jsaList').addEventListener('click',e=>{const b=e.target.closest('[data-oj]');if(b)openJsa(b.dataset.oj)});
+$('v-safety').addEventListener('input',e=>{if(!draft)return;const t=e.target;
+  if(t.dataset.k){const k=t.dataset.k;if(k.startsWith('em.')){draft.em=draft.em||{};draft.em[k.slice(3)]=t.value}else draft[k]=t.value;queueSave()}
+  else if(t.dataset.sf){const st=draft.steps[+t.dataset.si];if(st){st[t.dataset.sf]=t.value;queueSave()}}});
+$('v-safety').addEventListener('focusout',()=>setTimeout(()=>{if(!edFocused())renderSafety()},0));
+$('v-safety').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!draft)return;const d=draft;
+  if(b.dataset.close!=null){closeJsa();return}
+  if(b.dataset.copyjsa!=null){const t=jsaText(d),box=$('jsaBox');box.textContent=t;navigator.clipboard.writeText(t).then(()=>{box.hidden=true;toast('JSA copied — paste it into a text or email',false)},()=>{box.hidden=false;const r=document.createRange();r.selectNodeContents(box);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast('Press and hold the text below to copy it',false)});return}
+  if(readOnly)return;
+  if(b.dataset.r){const st=d.steps[+b.dataset.si];if(st){st.r=b.dataset.r;flush();renderSafety()}return}
+  if(b.dataset.addstep!=null){d.steps.push({s:'',h:'',c:'',r:'M'});flush();renderSafety();const ins=document.querySelectorAll('#jsaSteps input[data-sf=s]');ins[ins.length-1]?.focus();return}
+  if(b.dataset.rs){const i=+b.dataset.rs,st=d.steps[i];if((st.s||st.h||st.c)&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Sure?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Remove'}},3000);return}
+    d.steps.splice(i,1);if(!d.steps.length)d.steps.push({s:'',h:'',c:'',r:'M'});flush();renderSafety();return}
+  if(b.dataset.hz){const h=HZ[+b.dataset.hz],last=d.steps[d.steps.length-1];const row={s:h[0],h:h[1],c:h[2],r:'M'};
+    if(last&&!last.s&&!last.h&&!last.c)d.steps[d.steps.length-1]=row;else d.steps.push(row);flush();renderSafety();toast(h[0]+' added',false);return}
+  if(b.dataset.ppe||b.dataset.pm){const k=b.dataset.ppe?'ppe':'permits',v=b.dataset.ppe||b.dataset.pm,a=d[k]=d[k]||[];const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);flush();b.setAttribute('aria-pressed',String(i<0));return}
+  const signWrite=(msg)=>{clearTimeout(saveT);saveT=null;const body=JSON.parse(JSON.stringify(d));act(()=>put(draftPath,body),msg);renderSafety()};
+  if(b.dataset.sg){d.signs=d.signs||{};d.signs[b.dataset.sg]=Date.now();signWrite(crewName(b.dataset.sg)+' signed on');return}
+  if(b.dataset.us){delete d.signs[b.dataset.us];signWrite('Sign-on removed for '+crewName(b.dataset.us));return}
+  if(b.dataset.done!=null){const miss=[];if(!(d.super||'').trim())miss.push('a supervisor');if(!d.steps.some(x=>(x.s||'').trim()&&(x.h||'').trim()&&(x.c||'').trim()))miss.push('at least one step with hazards and controls');
+    if(miss.length){toast('Add '+miss.join(' and ')+' first',false);return}
+    clearTimeout(saveT);saveT=null;d.done=true;d.doneAt=Date.now();const body=JSON.parse(JSON.stringify(d)),tpl={location:d.location,desc:d.desc,super:d.super,ppe:d.ppe,permits:d.permits,steps:d.steps,em:d.em,t:Date.now()};
+    const n=Object.keys(d.signs||{}).length;act(async()=>{await put(draftPath,body);await put('jsaTpl/'+d.job,tpl)},'JSA complete'+(n?'':' — remember to get the crew signed on'));renderSafety();return}
+  if(b.dataset.reopen!=null){clearTimeout(saveT);saveT=null;d.done=false;const body=JSON.parse(JSON.stringify(d));act(()=>put(draftPath,body),'JSA reopened');renderSafety();return}
+  if(b.dataset.deljsa!=null){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete'}},3000);return}
+    clearTimeout(saveT);saveT=null;const path=draftPath;jsaOpen=null;draft=null;act(()=>drop(path),'JSA deleted');renderSafety()}
+});
+$('safetyNote').addEventListener('click',e=>{if(e.target.closest('[data-gosafety]'))location.hash='#safety'});
+
+function renderAll(){renderPay();renderBoard();renderReport();renderLists();renderWeek();renderSafety()}
 
 /* ---- events ---- */
 const nextColor=()=>{const used=jobs.map(j=>j.c);let c=0;while(used.includes(c)&&c<PAL.length)c++;return c%PAL.length};
@@ -569,6 +726,7 @@ setMode(document.documentElement.dataset.mode||'auto');
 function start(store,msg,local){S=store;note(msg);$('datePick').value=view;if(local)canPay=true;
   S.sub('pay',l=>{const d=l.find(x=>x.id==='settings');payExists=!!d;if(d){const{id,...r}=d;pay={...PAYDEF,...r,rates:{...(r.rates||{})}};canPay=true}else{pay={...PAYDEF};canPay=local||canEdit===true}renderAll()});
   S.sub('crew',l=>{crew=l.sort((a,b)=>(a.order||0)-(b.order||0)||(a.id<b.id?-1:1));ready=true;renderAll()});
+  S.sub('jsaTpl',l=>{tpls=l});
   S.sub('jobs',l=>{jobs=l.sort((a,b)=>(a.order||0)-(b.order||0)||(a.id<b.id?-1:1));renderAll()});
   subDay();renderAll();if(location.hash==='#week')subWeek()}
 route();renderReport();
