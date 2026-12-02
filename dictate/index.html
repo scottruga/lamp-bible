@@ -17,7 +17,13 @@
 <style>
 /* A sheet of paper you speak onto, with a crimson mic button. */
 :root{color-scheme:light dark;--bg:#fdfdfb;--ink:#1d1b1e;--soft:#6c6770;--line:#e6e3e0;--band:#1c1a1f;--red:#b3122e;--card:#fff;--bandInk:#f3f0ea;--fs:20px}
-@media(prefers-color-scheme:dark){:root{--bg:#121114;--ink:#e9e6e1;--soft:#a39ea6;--line:#2b282e;--band:#0b0a0c;--red:#ff6b7d;--card:#1b191d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121114;--ink:#e9e6e1;--soft:#a39ea6;--line:#2b282e;--band:#0b0a0c;--red:#ff6b7d;--card:#1b191d}
+:root[data-theme=light]{color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121114;--ink:#e9e6e1;--soft:#a39ea6;--line:#2b282e;--band:#0b0a0c;--red:#ff6b7d;--card:#1b191d}}
+.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.hb.icon{padding:0 12px}
+.hb svg{width:20px;height:20px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif}
 button,input,textarea{font:inherit;color:inherit}
@@ -48,6 +54,7 @@ main{max-width:760px;margin:auto;padding:14px max(4vw,14px) calc(150px + env(saf
 .sheet.open{display:block}
 .panel{position:absolute;left:0;right:0;bottom:0;max-height:80vh;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:16px max(4vw,16px) calc(20px + env(safe-area-inset-bottom));max-width:760px;margin:auto}
 .panel h2{font:500 24px "EB Garamond",serif;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.panel h2 .pill{font:16px "Source Sans 3",system-ui,sans-serif}
 .item{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
 .item button.open{flex:1;text-align:left;background:none;border:0;padding:0}
 .item b{display:block;font:500 19px "EB Garamond",serif}
@@ -55,12 +62,14 @@ main{max-width:760px;margin:auto;padding:14px max(4vw,14px) calc(150px + env(saf
 .toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--band);color:var(--bandInk);padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 </style>
+<script>try{var t=JSON.parse(localStorage.getItem("dictate.theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header><div class="bar">
   <div class="brand">Dictate</div>
   <button class="hb" id="newB">New</button>
   <button class="hb" id="listB">Notes</button>
+  <button class="hb icon" id="themeB" aria-label="Appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
 </div></header>
 
 <main>
@@ -85,6 +94,7 @@ main{max-width:760px;margin:auto;padding:14px max(4vw,14px) calc(150px + env(saf
 </div>
 
 <div class="sheet" id="sheet"><div class="panel"><h2>Notes <button class="pill" id="closeB">Done</button></h2><div id="list"></div></div></div>
+<div class="sheet" id="tsheet"><div class="panel"><h2>Appearance <button class="pill" id="tcloseB">Done</button></h2><div class="row" id="themes"><button class="pill" data-th="auto">Automatic</button><button class="pill" data-th="light">Light</button><button class="pill" data-th="dark">Dark</button></div><p class="note">Automatic follows your iPhone’s light or dark setting.</p></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -240,6 +250,16 @@ function showList(){
 $("listB").onclick=showList;
 $("closeB").onclick=()=>$("sheet").classList.remove("open");
 $("sheet").onclick=e=>{if(e.target.id==="sheet")$("sheet").classList.remove("open")};
+
+/* ---------- appearance ---------- */
+function applyTheme(){const t=store.get("theme","auto");
+  if(t==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=t;
+  document.querySelectorAll("[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===t))}
+document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{store.set("theme",b.dataset.th);applyTheme()});
+$("themeB").onclick=()=>$("tsheet").classList.add("open");
+$("tcloseB").onclick=()=>$("tsheet").classList.remove("open");
+$("tsheet").onclick=e=>{if(e.target.id==="tsheet")$("tsheet").classList.remove("open")};
+applyTheme();
 
 /* ---------- boot ---------- */
 // drop empty notes left behind

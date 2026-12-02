@@ -1,5 +1,5 @@
 // Dictate offline cache. Bump VERSION whenever any app file changes.
-const VERSION = "dictate-v1";
+const VERSION = "dictate-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
 
