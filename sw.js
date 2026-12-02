@@ -1,5 +1,5 @@
 // Lamp Bible offline cache. Bump VERSION whenever any app file changes.
-const VERSION = "lamp-v8";
+const VERSION = "lamp-v9";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "kjv.json",
   "dictate.html", "dictate.webmanifest",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
