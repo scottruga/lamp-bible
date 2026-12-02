@@ -59,6 +59,7 @@ main{max-width:760px;margin:auto;padding:14px max(4vw,14px) calc(150px + env(saf
 .item button.open{flex:1;text-align:left;background:none;border:0;padding:0}
 .item b{display:block;font:500 19px "EB Garamond",serif}
 .item small{color:var(--soft)}
+.backup{margin-top:18px;padding-top:6px}
 .toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--band);color:var(--bandInk);padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 </style>
@@ -93,7 +94,9 @@ main{max-width:760px;margin:auto;padding:14px max(4vw,14px) calc(150px + env(saf
   <button id="mic" aria-label="Start dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 </div>
 
-<div class="sheet" id="sheet"><div class="panel"><h2>Notes <button class="pill" id="closeB">Done</button></h2><div id="list"></div></div></div>
+<div class="sheet" id="sheet"><div class="panel"><h2>Notes <button class="pill" id="closeB">Done</button></h2><div id="list"></div>
+<div class="backup"><div class="row"><button class="pill" id="backB">Back up to iCloud Drive</button><button class="pill" id="restB">Restore</button></div>
+<p class="note" id="lastB"></p><input type="file" id="restF" accept=".json,application/json" hidden></div></div></div>
 <div class="sheet" id="tsheet"><div class="panel"><h2>Appearance <button class="pill" id="tcloseB">Done</button></h2><div class="row" id="themes"><button class="pill" data-th="auto">Automatic</button><button class="pill" data-th="light">Light</button><button class="pill" data-th="dark">Dark</button></div><p class="note">Automatic follows your iPhone’s light or dark setting.</p></div></div>
 <div class="toast" id="toast"></div>
 
@@ -245,11 +248,55 @@ function showList(){
   $("list").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
     if(listening)stop();cur=notes.find(n=>n.id===b.dataset.id);store.set("cur",cur.id);load();$("sheet").classList.remove("open");
   });
+  lastBackupText();
   $("sheet").classList.add("open");
 }
 $("listB").onclick=showList;
 $("closeB").onclick=()=>$("sheet").classList.remove("open");
 $("sheet").onclick=e=>{if(e.target.id==="sheet")$("sheet").classList.remove("open")};
+
+/* ---------- backup to iCloud Drive (via the Files app) ---------- */
+function lastBackupText(){const t=store.get("backedUp",0);
+  const changed=notes.some(n=>(n.text.trim()||n.title.trim())&&n.updated>t);
+  $("lastB").innerHTML=(t?"Last backup: "+new Date(t).toLocaleString([],{dateStyle:"medium",timeStyle:"short"})+(changed?". <b>Notes have changed since.</b>":". Everything is backed up."):"Not backed up yet. Your notes are only on this device until you do.")+
+    " Tap <b>Back up</b>, then <b>Save to Files</b> and choose <b>iCloud Drive</b>. Use <b>Restore</b> on any device to bring them back."}
+$("backB").onclick=async()=>{
+  save();
+  const keep=notes.filter(n=>n.text.trim()||n.title.trim());
+  if(!keep.length){toast("No notes to back up");return}
+  const day=new Date().toISOString().slice(0,10);
+  const name="Dictate backup "+day+".json";
+  const blob=new Blob([JSON.stringify({app:"Dictate",version:1,saved:Date.now(),notes:keep},null,1)],{type:"application/json"});
+  const file=new File([blob],name,{type:"application/json"});
+  let ok=false;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name});ok=true}
+    catch(e){if(e.name==="AbortError"){toast("Backup cancelled");return}}
+  }
+  if(!ok){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);ok=true}
+  store.set("backedUp",Date.now());lastBackupText();toast("Backed up");
+};
+$("restB").onclick=()=>$("restF").click();
+$("restF").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  let data;try{data=JSON.parse(await f.text())}catch(_){toast("That file isn’t a Dictate backup");return}
+  const list=Array.isArray(data)?data:data&&data.notes;
+  if(!Array.isArray(list)){toast("That file isn’t a Dictate backup");return}
+  if(listening)stop();save();
+  let added=0,updated=0;
+  for(const n of list){
+    if(!n||typeof n.id!=="string"||typeof n.text!=="string")continue;
+    const m={id:n.id,title:String(n.title||""),text:n.text,updated:Number(n.updated)||Date.now()};
+    const have=notes.find(x=>x.id===m.id);
+    if(!have){notes.push(m);added++}
+    else if(m.updated>have.updated){Object.assign(have,m);updated++}
+  }
+  if(added&&!cur.text.trim()&&!cur.title.trim())notes=notes.filter(n=>n!==cur);
+  notes.sort((a,b)=>b.updated-a.updated);
+  if(!notes.includes(cur)){cur=notes[0];store.set("cur",cur.id)}
+  store.set("notes",notes);load();showList();
+  toast(added||updated?"Restored "+(added?added+" new":"")+(added&&updated?", ":"")+(updated?updated+" updated":""):"Already up to date");
+};
 
 /* ---------- appearance ---------- */
 function applyTheme(){const t=store.get("theme","auto");
