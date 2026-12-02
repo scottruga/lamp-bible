@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1a1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dictate">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Dictate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* A sheet of paper you speak onto, with a crimson mic button. */
+:root{color-scheme:light dark;--bg:#fdfdfb;--ink:#1d1b1e;--soft:#6c6770;--line:#e6e3e0;--band:#1c1a1f;--red:#b3122e;--card:#fff;--bandInk:#f3f0ea;--fs:20px}
+@media(prefers-color-scheme:dark){:root{--bg:#121114;--ink:#e9e6e1;--soft:#a39ea6;--line:#2b282e;--band:#0b0a0c;--red:#ff6b7d;--card:#1b191d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+header{background:var(--band);color:var(--bandInk);position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+.bar{max-width:760px;margin:auto;display:flex;align-items:center;gap:8px;padding:8px max(4vw,12px)}
+.brand{font:600 24px/1 "EB Garamond",serif;margin-right:auto}
+.hb{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #ffffff2a;background:#ffffff10;color:var(--bandInk);display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.hb:hover{background:#ffffff22}
+main{max-width:760px;margin:auto;padding:14px max(4vw,14px) calc(150px + env(safe-area-inset-bottom))}
+#title{width:100%;border:0;background:none;font:500 28px/1.2 "EB Garamond",serif;padding:6px 0;outline:none}
+#title::placeholder{color:var(--soft)}
+.meta{color:var(--soft);font-size:13px;margin-bottom:8px;display:flex;gap:12px;flex-wrap:wrap}
+#text{width:100%;min-height:52vh;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 16px;font:var(--fs)/1.6 "EB Garamond",serif;resize:vertical}
+#interim{min-height:1.6em;color:var(--soft);font:italic 18px/1.5 "EB Garamond",serif;margin:8px 2px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pill{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.pill:disabled{opacity:.4}
+.note{color:var(--soft);font-size:14px;margin-top:14px}
+.dock{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;gap:14px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
+#mic{width:76px;height:76px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px #0003}
+#mic svg{width:34px;height:34px}
+#mic.on{animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 55%,transparent)}100%{box-shadow:0 0 0 22px transparent}}
+#status{position:absolute;bottom:calc(98px + env(safe-area-inset-bottom));font-size:14px;color:var(--soft)}
+.sheet{position:fixed;inset:0;background:#0006;z-index:10;display:none}
+.sheet.open{display:block}
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:80vh;overflow:auto;background:var(--bg);border-radius:16px 16px 0 0;padding:16px max(4vw,16px) calc(20px + env(safe-area-inset-bottom));max-width:760px;margin:auto}
+.panel h2{font:500 24px "EB Garamond",serif;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.item{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.item button.open{flex:1;text-align:left;background:none;border:0;padding:0}
+.item b{display:block;font:500 19px "EB Garamond",serif}
+.item small{color:var(--soft)}
+.toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--band);color:var(--bandInk);padding:8px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">Dictate</div>
+  <button class="hb" id="newB">New</button>
+  <button class="hb" id="listB">Notes</button>
+</div></header>
+
+<main>
+  <input id="title" placeholder="Untitled" autocomplete="off">
+  <div class="meta"><span id="saved">Saved</span><span id="count">0 words</span></div>
+  <textarea id="text" placeholder="Tap the red microphone and start talking. Your words appear here, and you can tap anywhere to fix them."></textarea>
+  <div id="interim" aria-live="polite"></div>
+  <div class="tools">
+    <button class="pill" id="undoB" disabled>Undo</button>
+    <button class="pill" id="redoB" disabled>Redo</button>
+    <button class="pill" id="capB">Fix capitals</button>
+    <button class="pill" id="copyB">Copy</button>
+    <button class="pill" id="shareB">Share</button>
+    <button class="pill" id="delB">Delete</button>
+  </div>
+  <p class="note" id="help">Say <b>“new paragraph”</b> or <b>“new line”</b> to break lines, and <b>“scratch that”</b> to remove the last thing you said. Tap in the text to move where new words go.</p>
+</main>
+
+<div class="dock">
+  <div id="status"></div>
+  <button id="mic" aria-label="Start dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+</div>
+
+<div class="sheet" id="sheet"><div class="panel"><h2>Notes <button class="pill" id="closeB">Done</button></h2><div id="list"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("dictate."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("dictate."+k,JSON.stringify(v))}catch(e){}}};
+const ta=$("text"), titleIn=$("title");
+
+/* ---------- notes storage ---------- */
+let notes=store.get("notes",[]);
+let cur=notes.find(n=>n.id===store.get("cur"))||null;
+function newNote(){cur={id:Date.now().toString(36),title:"",text:"",updated:Date.now()};notes.unshift(cur);store.set("cur",cur.id);load()}
+function load(){ta.value=cur.text;ta.setSelectionRange(ta.value.length,ta.value.length);anchor=null;titleIn.value=cur.title;hist=[cur.text];hi=0;updUndo();meta()}
+let saveT;
+function save(){cur.text=ta.value;cur.title=titleIn.value;cur.updated=Date.now();
+  if(!notes.includes(cur))notes.unshift(cur);
+  store.set("notes",notes);store.set("cur",cur.id);$("saved").textContent="Saved";meta()}
+function changed(){$("saved").textContent="Saving…";clearTimeout(saveT);saveT=setTimeout(save,400);meta()}
+function meta(){const w=(ta.value.match(/\S+/g)||[]).length;$("count").textContent=w+(w===1?" word":" words")}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),1600)}
+
+/* ---------- undo / redo (our own, since programmatic edits break the native one) ---------- */
+let hist=[""],hi=0,histT;
+function snap(now){clearTimeout(histT);const go=()=>{if(hist[hi]===ta.value)return;hist=hist.slice(0,hi+1);hist.push(ta.value);if(hist.length>200)hist.shift();hi=hist.length-1;updUndo()};now?go():histT=setTimeout(go,600)}
+function updUndo(){$("undoB").disabled=hi<=0;$("redoB").disabled=hi>=hist.length-1}
+function goHist(d){snap(true);const n=hi+d;if(n<0||n>=hist.length)return;hi=n;ta.value=hist[hi];updUndo();changed();anchor=null}
+$("undoB").onclick=()=>goHist(-1);
+$("redoB").onclick=()=>goHist(1);
+
+ta.addEventListener("input",()=>{snap();changed();anchor=null});
+titleIn.addEventListener("input",changed);
+ta.addEventListener("click",()=>{anchor=null});
+ta.addEventListener("keyup",()=>{anchor=null});
+
+/* ---------- speech recognition ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, listening=false;
+let anchor=null;      // {start, len, from}: the stretch of text this dictation chunk owns
+let lastChunks=[];    // for "scratch that"
+
+// Turn raw speech into text, applying spoken commands.
+function spoken(s){
+  return s.replace(/\s*\bnew paragraph\b\s*/gi,"\n\n").replace(/\s*\bnew line\b\s*/gi,"\n").replace(/\n([a-z])/g,(m,c)=>"\n"+c.toUpperCase());
+}
+// Join new text onto what is before it with sensible spacing and capitals.
+function fit(before,t){
+  t=t.replace(/^\s+/,m=>m.includes("\n")?m.replace(/[^\n]/g,""):"");
+  if(!t)return t;
+  const prev=before.replace(/[ \t]+$/,"");
+  const sentenceStart=!prev||/[.!?]["”’)]?$|\n$/.test(prev);
+  if(sentenceStart)t=t.replace(/^(\s*)([a-z])/,(m,a,b)=>a+b.toUpperCase());
+  if(before&&!/\s$/.test(before)&&!/^[\s.,!?;:]/.test(t))t=" "+t;
+  return t;
+}
+
+function setStatus(s){$("status").textContent=s}
+function start(){
+  if(!SR){toast("Use the mic on your keyboard instead");ta.focus();return}
+  rec=new SR();
+  rec.lang=navigator.language||"en-US";
+  rec.continuous=true;rec.interimResults=true;
+  let base=0; // results before this index are already placed
+  rec.onresult=e=>{
+    let fin="",interim="";
+    for(let i=base;i<e.results.length;i++){
+      const r=e.results[i];
+      if(r.isFinal)fin+=r[0].transcript+" ";else interim+=r[0].transcript;
+    }
+    $("interim").textContent=interim;
+    if(!fin.trim())return;
+    // Every final result we have now is committed; start counting fresh after it.
+    for(let i=e.results.length-1;i>=base;i--){if(e.results[i].isFinal){base=i+1;break}}
+    handleFinal(fin.trim());
+  };
+  rec.onerror=e=>{
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){listening=false;ui();
+      toast("Microphone not allowed. Check Settings → Safari → Microphone.");}
+    else if(e.error!=="no-speech"&&e.error!=="aborted")setStatus("Hmm, "+e.error+" — still listening");
+  };
+  // Safari stops after a pause; keep going until the user taps stop.
+  rec.onend=()=>{$("interim").textContent="";if(listening){try{start()}catch(_){listening=false;ui()}}};
+  try{rec.start();listening=true}catch(_){listening=false}
+  ui();
+}
+function stop(){listening=false;try{rec&&rec.stop()}catch(_){}$("interim").textContent="";ui();snap(true);save()}
+function ui(){$("mic").classList.toggle("on",listening);$("mic").setAttribute("aria-label",listening?"Stop dictation":"Start dictation");setStatus(listening?"Listening… tap to stop":"")}
+$("mic").onclick=()=>listening?stop():start();
+
+function handleFinal(said){
+  // "scratch that" removes the last spoken chunk
+  if(/^(scratch that|delete that)$/i.test(said.replace(/[.!?,]/g,"").trim())){
+    const c=lastChunks.pop();
+    if(c&&ta.value.slice(c.start,c.start+c.text.length)===c.text){
+      ta.value=ta.value.slice(0,c.start)+ta.value.slice(c.start+c.text.length);
+      ta.setSelectionRange(c.start,c.start);anchor=null;snap(true);changed();toast("Removed");
+    }
+    return;
+  }
+  said=said.replace(/\s*\b(scratch that|delete that)\b[.!?]?\s*/gi," ");
+  const v=ta.value;
+  const pos=anchor?anchor.end:ta.selectionEnd;
+  const selStart=anchor?pos:ta.selectionStart;
+  const before=v.slice(0,selStart);
+  const t=fit(before,spoken(said));
+  if(!t)return;
+  ta.value=before+t+v.slice(Math.max(pos,selStart));
+  const end=before.length+t.length;
+  ta.setSelectionRange(end,end);
+  anchor={end};
+  lastChunks.push({start:before.length,text:t});
+  if(lastChunks.length>50)lastChunks.shift();
+  snap(true);changed();
+  // keep the new words in view
+  if(document.activeElement!==ta){ta.scrollTop=ta.scrollHeight*(end/Math.max(1,ta.value.length))-ta.clientHeight/2}
+}
+
+/* ---------- tools ---------- */
+$("capB").onclick=()=>{
+  snap(true);
+  ta.value=ta.value.replace(/(^|[.!?]["”’)]?\s+|\n\s*)([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bi\b/g,"I").replace(/[ \t]{2,}/g," ").replace(/ +([.,!?;:])/g,"$1");
+  snap(true);changed();toast("Tidied up");
+};
+$("copyB").onclick=async()=>{try{await navigator.clipboard.writeText(ta.value);toast("Copied")}catch(_){ta.select();document.execCommand("copy");toast("Copied")}};
+$("shareB").onclick=async()=>{
+  const text=(titleIn.value?titleIn.value+"\n\n":"")+ta.value;
+  if(navigator.share){try{await navigator.share({title:titleIn.value||"Note",text})}catch(_){}}
+  else{try{await navigator.clipboard.writeText(text);toast("Copied — sharing isn’t available here")}catch(_){}}
+};
+$("delB").onclick=()=>{
+  if(!confirm("Delete this note?"))return;
+  if(listening)stop();
+  notes=notes.filter(n=>n!==cur);store.set("notes",notes);
+  cur=notes[0]||null;if(cur){store.set("cur",cur.id);load()}else newNote();
+  toast("Deleted");
+};
+$("newB").onclick=()=>{if(listening)stop();save();
+  if(!cur.text.trim()&&!cur.title.trim()){ta.focus();return}
+  newNote();toast("New note")};
+
+/* ---------- notes list ---------- */
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function showList(){
+  save();
+  const keep=notes.filter(n=>n.text.trim()||n.title.trim()||n===cur);
+  $("list").innerHTML=keep.length?keep.map(n=>{
+    const name=n.title.trim()||n.text.trim().split(/\n/)[0].slice(0,60)||"Untitled";
+    return '<div class="item"><button class="open" data-id="'+n.id+'"><b>'+esc(name)+'</b><small>'+new Date(n.updated).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})+' · '+(n.text.match(/\S+/g)||[]).length+' words</small></button></div>';
+  }).join(""):'<p class="note">No notes yet.</p>';
+  $("list").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
+    if(listening)stop();cur=notes.find(n=>n.id===b.dataset.id);store.set("cur",cur.id);load();$("sheet").classList.remove("open");
+  });
+  $("sheet").classList.add("open");
+}
+$("listB").onclick=showList;
+$("closeB").onclick=()=>$("sheet").classList.remove("open");
+$("sheet").onclick=e=>{if(e.target.id==="sheet")$("sheet").classList.remove("open")};
+
+/* ---------- boot ---------- */
+// drop empty notes left behind
+notes=notes.filter(n=>n.text.trim()||n.title.trim()||(cur&&n.id===cur.id));
+if(cur)load();else newNote();
+if(!SR){$("help").innerHTML="This browser can’t transcribe on its own here. Tap in the text box and use the <b>microphone key on your keyboard</b> — it works the same way, and everything is still saved and editable.";}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(listening)stop();save()}});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
