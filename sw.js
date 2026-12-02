@@ -1,7 +1,6 @@
 // Lamp Bible offline cache. Bump VERSION whenever any app file changes.
-const VERSION = "lamp-v8";
+const VERSION = "lamp-v7";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "kjv.json",
-  "dictate.html", "dictate.webmanifest",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -23,9 +22,8 @@ self.addEventListener("fetch", e => {
   // Pages: network first so updates arrive, cache when offline.
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).then(r => {
-      const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return r;
-    }).catch(() => caches.match(req, {ignoreSearch: true})
-      .then(hit => hit || caches.match(url.pathname.endsWith("dictate.html") ? "dictate.html" : "index.html"))));
+      const copy = r.clone(); caches.open(VERSION).then(c => c.put("index.html", copy)); return r;
+    }).catch(() => caches.match("index.html")));
     return;
   }
   // Everything else (Bible text, icons, fonts): cache first.
