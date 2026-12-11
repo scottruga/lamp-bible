@@ -1,5 +1,5 @@
 // Dictate offline cache. Bump VERSION whenever any app file changes.
-const VERSION = "dictate-v3";
+const VERSION = "dictate-v4";
 const SHELL = ["./", "index.html", "manifest.webmanifest",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
 
@@ -19,16 +19,22 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (url.origin !== location.origin && !isFont) return;
-  // The page: network first so updates arrive, cache when offline.
+  // Pages: network first so updates arrive. If the network answers with anything
+  // but the real page (offline, or a sign-in screen in front of the site), keep
+  // using the copy saved on this device. "?signin" skips this so you can sign in.
   if (req.mode === "navigate") {
+    if (url.searchParams.has("signin")) return;
     e.respondWith(fetch(req).then(r => {
-      const copy = r.clone(); caches.open(VERSION).then(c => c.put("index.html", copy)); return r;
+      if (r.ok && r.type === "basic" && !r.redirected) {
+        const copy = r.clone(); caches.open(VERSION).then(c => c.put("index.html", copy)); return r;
+      }
+      return caches.match("index.html").then(hit => hit || r);
     }).catch(() => caches.match("index.html")));
     return;
   }
   // Everything else (icons, fonts): cache first.
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
-    if (r.ok || r.type === "opaque") { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+    if ((r.ok && r.type === "basic" && !r.redirected) || (isFont && r.type === "opaque")) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
     return r;
   })));
 });
